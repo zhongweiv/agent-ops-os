@@ -6,11 +6,13 @@ We distinguish clearly between **live runtime execution**, **automated 3-OS inst
 
 | Tier | What It Proves | Coverage |
 | --- | --- | --- |
-| **Tier 1: Live Runtime Verified** | Real IDE/desktop session loads rules, runs `ConversationService` init/refactor/spawn, pushes UTF-8 ticket receipts via native `agentapi`, and wakes target tracks end-to-end | **Antigravity** (live production multi-track workflows) |
+| **Tier 1: Live Runtime Verified** | Real IDE/CLI session ingests rules, discovers skills, and answers accurately from installed project files (Antigravity additionally runs `ConversationService` + native `agentapi` push wake-up) | **Antigravity** (live production multi-track workflows), **Gemini CLI (`0.74.1`)** (Windows: `gemini skills list` enabled 16/16 skills from `.agents/skills/`, and headless `--approval-mode plan` read `GEMINI.md` accurately) |
 | **Tier 2: 3-OS CI Real-Installer & Contract Verified** | Real `sh install.sh` (Ubuntu, macOS) and `pwsh ./install.ps1` (Windows) clone, install, run generated `agentops` / `agentops.cmd` (`verify`, `init`, `send`, `reply`, `close`, `status`, `doctor`, `evolve --dry-run`), `update` idempotently, and `uninstall` losslessly (`--purge` verified). Plus `tests/test_client_contracts.py` checks all 9 clients across both `global` and `project` scopes in `en` and `zh` for exact paths, YAML frontmatter, single managed marker blocks, `< 12 KB` budgets, working relative links, and `py_compile` on bundled scripts | **All 9 clients** on `ubuntu-latest`, `macos-latest`, and `windows-latest` |
-| **Tier 3: Live Client Smoke Protocol (User-Side)** | Confirms proprietary logged-in IDE/CLI runtimes actually ingest the installed rules and trigger on-demand skills in real conversations | **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, **Cursor**, **Windsurf**, **GitHub Copilot**, **Cline**, **OpenCode** |
+| **Tier 3: Live Client Smoke Protocol (User-Side)** | Confirms proprietary logged-in IDE/CLI runtimes actually ingest the installed rules and trigger on-demand skills in real conversations | **Claude Code**, **OpenAI Codex CLI**, **Cursor**, **Windsurf**, **GitHub Copilot**, **Cline**, **OpenCode** |
 
-> Why Tier 3 exists: GitHub Actions runners do not host proprietary logged-in desktop IDEs or billed CLI sessions for all 8 additional tools. Tier 2 verifies the exact official file contracts, real OS installers, and zero broken links on every push; Tier 3 gives you a 2-minute check inside the specific client you use.
+> Notes on live CLI auth & coverage:
+> - GitHub Actions runners do not host proprietary logged-in desktop IDEs or billed CLI sessions for all 9 tools. Tier 2 verifies the exact official file contracts, real OS installers, and zero broken links on every push; Tier 3 gives you a 2-minute check inside the specific client you use.
+> - **Gemini CLI auth**: Google retired individual browser OAuth (`Gemini Code Assist for individuals`) for Gemini CLI. Tier 1 live verification ran via `GEMINI_API_KEY` (enterprise `GOOGLE_CLOUD_PROJECT` also works).
 
 ## Run Automated Verification Locally
 
@@ -27,7 +29,7 @@ Pass `--json` to `agentops verify` for machine-readable output in CI scripts.
 
 ## 2-Minute Live Client Smoke Protocol (Tier 3)
 
-After installing into any client (`claude`, `codex`, `gemini`, `cursor`, or `universal`), run these three checks in a scratch repo:
+After installing into any client (`claude`, `codex`, `cursor`, or `universal`), run these three checks in a scratch repo:
 
 1. **Always-on core loaded**: Ask `"Without editing files, list the AgentOps OS core safety rules and 4-zone precedence currently in your instructions."` Pass if the model cites the 4 zones and safety floors accurately.
 2. **Skill / module discovery**: Ask `"Which AgentOps OS skill handles initializing or refactoring a project, and which handles cross-track tickets?"` Pass if it identifies `agentops-init` and `agentops-bus` (or the matching `.cursor/rules/agentops-*.mdc` rules in Cursor).
