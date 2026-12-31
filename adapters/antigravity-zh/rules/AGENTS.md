@@ -13,7 +13,7 @@
 - 主仓与生产环境同一时间仅 **1 条开发线**有写权与发版权；总控台管调度、终审与看板；其余线严守只读/后台边界。
 - 重大多期新功能经批开独立 `git worktree` + 特性分支；跨线状态统一维护在 `.local/control-tower.md`（各线仅改自己区块与需求表）。
 - 协作对话统一 2 字前缀 `【角色】核心职责`（`【总控】`/`【开发】`/`【排障】`/`【运营】`/`【搜索】`/`【渠道】`/`【广告】`/`【邮箱】`/`【基建】`，独立分支 `【特性·短名】`）。
-- **零复制工单总线与必回执**：优先用 [agentops-bus.md](../skills/agentops-bus/SKILL.md)（`ticket_bus.py` 写 `.local/bus/REQ-XX.json` 并经 `agentapi send-message` 自动直推唤醒对方；跨客户端 1 句话接力），手动兜底见 [copyable-prompts-codeblock.md](../skills/copyable-prompts-codeblock/SKILL.md)。完工或遇阻必须回执并同步 `.local/control-tower.md`。
+- **强制自动直推工单与必回执**：同项目支持 `agentops` / 原生 `agentapi` 时，跨线派单与回执**必须直接执行** [agentops-bus.md](../skills/agentops-bus/SKILL.md)（`agentops send` / `reply`，支持 `--body-file`、`--summary-file` 与无前置单号 `reply --from <自> --to <收>`，自动直推唤醒对方并同步 `.local/control-tower.md`）；**严禁向用户输出代码块手动复制转发**，仅直推失败、跨端或外发时才按 [copyable-prompts-codeblock.md](../skills/copyable-prompts-codeblock/SKILL.md) 兜底。未回执不算闭环。
 - **总控唯一建线（全品类通用）**：新项目先立并置顶 `【总控】`，其余分线一律由总控查重创建（仅双主线置顶）并建册；新/老项目统一走 [agentops-init.md](../skills/agentops-init/SKILL.md)（`minimal`/`engineering`/`full-ops` 三档预设 + `doctor` 体检）。**不打架边界**：拍板推翻重来时彻底删旧死码（Git 留史）；对话与生产数据一律可逆归档/备份禁误删。见 [01-multi-track-org-and-control-tower.md](../skills/project-ops-playbook/references/01-multi-track-org-and-control-tower.md)。
 
 ## 3. 12 关交付与双盲互审主轴

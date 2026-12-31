@@ -6,20 +6,20 @@
 
 | 命令 | 作用 | 常用参数 |
 | --- | --- | --- |
-| `agentops init` | 初始化新项目（先立总控再建开发） | `--project .`、`--lang en\|zh`、`--preset auto\|minimal\|engineering\|full-ops`、`--with-design`、`--apply` |
-| `agentops refactor` | 老项目无损体检与重构（默认只读预览，零删除） | `--project .`、`--lang en\|zh`、`--archive-unmatched`、`--plan-json <file>`、`--apply` |
-| `agentops spawn` | 总控唯一调用：查重并增开一条分线 | `--role <role>`、`--feature-name <slug>`、`--model pro\|flash`、`--apply` |
-| `agentops doctor` | 1 秒体检：四区隔离、体积、冲突、工单闭环 | `--project .`、`--type auto\|web\|mobile\|desktop\|game\|backend\|cli` |
+| `agentops init` | 初始化新项目（先立总控再建开发） | `--project .`、`--lang en\|zh`、`--preset auto\|minimal\|engineering\|full-ops`、`--with-design`、`--offline`、`--force-live`、`--apply` |
+| `agentops refactor` | 老项目无损体检与重构（默认只读预览，零删除） | `--project .`、`--lang en\|zh`、`--archive-unmatched`、`--plan-json <file>`、`--offline`、`--force-live`、`--apply` |
+| `agentops spawn` | 总控唯一调用：查重并增开一条分线 | `--role <role>`、`--feature-name <slug>`、`--model pro\|flash`、`--offline`、`--force-live`、`--apply` |
+| `agentops doctor` | 1 秒体检：四区隔离、体积、冲突、工单闭环 | `--project .`、`--type auto\|web\|mobile\|desktop\|game\|backend\|cli`、`--offline`、`--force-live` |
 
 ## 零复制工单总线
 
 | 命令 | 作用 | 常用参数 |
 | --- | --- | --- |
-| `agentops send` | 创建工单 JSON、动态同步看板、直推唤醒对方 | `--id REQ-A31`（可选）、`--from`、`--to`、`--title`、`--mode plan-only\|commit-push\|deploy\|read-only`、`--body`、`--no-push` |
+| `agentops send` | 创建工单 JSON、动态同步看板、直推唤醒对方 | `--id REQ-A31\|slug`（可选）、`--from`、`--to`、`--title`、`--mode plan-only\|commit-push\|deploy\|read-only`、`--body` / `--body-file`、`--no-push` |
 | `agentops transition` | 推进状态（`AUDITED`/`APPROVED`/`VERIFIED`/`BLOCKED`） | `--id`、`--state`、`--actor`、`--note`、`--no-push` |
-| `agentops reply` | 提交 `DONE`/`BLOCKED` 完工回执并通知发起方 | `--id`、`--status DONE\|BLOCKED`、`--sha`、`--tests`、`--summary`、`--no-push` |
+| `agentops reply` | 提交 `DONE`/`BLOCKED` 完工回执（支持无前置单号直推） | `--id`、`--from`、`--to`（临时单）、`--status DONE\|BLOCKED`、`--sha`、`--tests`、`--summary` / `--summary-file`、`--no-push` |
 | `agentops close` | 复审通过后结项 | `--id`、`--note` |
-| `agentops status` | 确定性查询未闭环与超期工单 | `--open-only`、`--stale-hours 24` |
+| `agentops status` | 确定性查询全部未闭环与超期工单（`*.json`） | `--open-only`、`--stale-hours 24` |
 
 ## 自主进化与维护
 

@@ -6,20 +6,20 @@
 
 | Command | Description | Key Flags |
 | --- | --- | --- |
-| `agentops init` | Initialize a new project (`Coordinator` first, `Dev` second) | `--project .`, `--lang en\|zh`, `--preset auto\|minimal\|engineering\|full-ops`, `--with-design`, `--apply` |
-| `agentops refactor` | Audit legacy repos & chats safely (preview by default, zero deletes) | `--project .`, `--lang en\|zh`, `--archive-unmatched`, `--plan-json <file>`, `--apply` |
-| `agentops spawn` | Coordinator-only: deduplicate and add one track | `--role <role>`, `--feature-name <slug>`, `--model pro\|flash`, `--apply` |
-| `agentops doctor` | 1-second health, budget, conflict & ticket audit | `--project .`, `--type auto\|web\|mobile\|desktop\|game\|backend\|cli` |
+| `agentops init` | Initialize a new project (`Coordinator` first, `Dev` second) | `--project .`, `--lang en\|zh`, `--preset auto\|minimal\|engineering\|full-ops`, `--with-design`, `--offline`, `--force-live`, `--apply` |
+| `agentops refactor` | Audit legacy repos & chats safely (preview by default, zero deletes) | `--project .`, `--lang en\|zh`, `--archive-unmatched`, `--plan-json <file>`, `--offline`, `--force-live`, `--apply` |
+| `agentops spawn` | Coordinator-only: deduplicate and add one track | `--role <role>`, `--feature-name <slug>`, `--model pro\|flash`, `--offline`, `--force-live`, `--apply` |
+| `agentops doctor` | 1-second health, budget, conflict & ticket audit | `--project .`, `--type auto\|web\|mobile\|desktop\|game\|backend\|cli`, `--offline`, `--force-live` |
 
 ## Zero-Copy Ticket Bus
 
 | Command | Description | Key Flags |
 | --- | --- | --- |
-| `agentops send` | Create ticket JSON, sync control tower, auto-push via `agentapi` | `--id REQ-A31` (optional), `--from`, `--to`, `--title`, `--mode plan-only\|commit-push\|deploy\|read-only`, `--body`, `--no-push` |
+| `agentops send` | Create ticket JSON, sync control tower, auto-push via `agentapi` | `--id REQ-A31\|slug` (optional), `--from`, `--to`, `--title`, `--mode plan-only\|commit-push\|deploy\|read-only`, `--body` / `--body-file`, `--no-push` |
 | `agentops transition` | Advance state (`AUDITED` / `APPROVED` / `VERIFIED` / `BLOCKED`) | `--id`, `--state`, `--actor`, `--note`, `--no-push` |
-| `agentops reply` | Emit `DONE` or `BLOCKED` return receipt to sender | `--id`, `--status DONE\|BLOCKED`, `--sha`, `--tests`, `--summary`, `--no-push` |
+| `agentops reply` | Emit `DONE` or `BLOCKED` return receipt to sender (supports ad-hoc receipts) | `--id`, `--from`, `--to` (for ad-hoc), `--status DONE\|BLOCKED`, `--sha`, `--tests`, `--summary` / `--summary-file`, `--no-push` |
 | `agentops close` | Close ticket after independent verification | `--id`, `--note` |
-| `agentops status` | Deterministic open/stale ticket listing | `--open-only`, `--stale-hours 24` |
+| `agentops status` | Deterministic open/stale ticket listing (all `*.json`) | `--open-only`, `--stale-hours 24` |
 
 ## Self-Evolution & Maintenance
 

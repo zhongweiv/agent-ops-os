@@ -3,6 +3,16 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.2] - 2027-01-01
+
+### Added
+- **Hard auto-push contract (`EVO-036`)**: Upgraded `core/{en,zh}/core-os.md` and `copyable-prompts-codeblock.md` so same-project Antigravity handovers and receipts MUST use `agentops send`/`reply` directly (manual copy-paste codeblocks strictly fallback-only when push fails, cross-IDE, or external copy).
+- **Multiline UTF-8 & ad-hoc receipt ergonomics**: Updated bilingual `agentops-bus` modules, guides, and CLI reference with `--body-file`, `--summary-file`, safe slug IDs, and ad-hoc `reply --from --to` (plus `status` scanning all `*.json`).
+- **Workspace isolation guard docs & `install.ps1 -AddToPath` (`EVO-035`)**: Documented `--offline` / `--force-live` guards preventing scripts or tests from mutating live sidebar titles, and added opt-in `-AddToPath` to `install.ps1` for persisting `%USERPROFILE%\.agent-ops-os\bin` in User `PATH`.
+
+### Fixed
+- Synced `EVO-035` and `EVO-036` into bilingual `evolution-log.md` and updated playbook counts across READMEs and architecture reference.
+
 ## [1.3.1] - 2027-01-01
 
 ### Added

@@ -21,20 +21,21 @@ description: >-
 ## 二、核心命令速查
 
 ```sh
-# 发起工单 + 同步看板 + 自动推送唤醒对方
+# 发起工单（支持 --body-file 避开多行引号转义，支持自定义 REQ-A31 或安全 slug）+ 同步看板 + 原生直推唤醒对方
 agentops send --project . --from coordinator --to dev \
-  --title "修复重试退避" --mode commit-push --body "先核实时代码与调用方，补齐单测。"
+  --title "修复重试退避" --mode commit-push --body-file ./ticket.md
 
 # 承接方审出隐患暂停回执
 agentops transition --project . --id REQ-02 --state AUDITED --note "发现调用方字段不匹配"
 
-# 承接方完工回执（自动推回发起方）
-agentops reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "已核验通过"
+# 承接方完工回执（历史/临时单未先 send 时补 --from <自> --to <收> 自动建单并直推）
+agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
+  --status DONE --sha abc1234 --tests "pytest 12/12" --summary-file ./receipt.md
 
 # 发起方复审通过后结项
-agentops close --project . --id REQ-02 --note "diff 与实测均通过"
+agentops close --project . --id retry-backoff-fix --note "diff 与实测均通过"
 
-# 100% 确定性查未闭环/超期工单（告别翻聊天猜）
+# 100% 确定性查全部未闭环/超期工单（扫描 *.json，告别翻聊天猜）
 agentops status --project . --open-only --stale-hours 24
 ```
 

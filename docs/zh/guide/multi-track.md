@@ -37,15 +37,15 @@ OPEN -> AUDITED -> APPROVED -> DONE -> VERIFIED -> CLOSED
 
 `agentops send` / `transition` / `reply` / `close` 会按标题语义自动识别 `.local/control-tower.md` 中真正的工单台账章节（匹配 `跨线`+`需求`/`工单`/`台账`、`REQ-XX`、`Request Ledger`、`Ticket Bus`），并自动适配原表实际列数（5 列或 6 列），**绝不覆盖或破坏任何无关章节（如广告、SEO 或运营进度）**。
 
-通过 `--id` 支持 `REQ-A31`、`REQ-D23` 等自定义编号；不传 `--id` 时自动递增纯数字 `REQ-01`、`REQ-02`。
+通过 `--id` 支持 `REQ-A31`、`retry-backoff-fix` 等自定义安全编号；不传 `--id` 时自动递增纯数字 `REQ-01`、`REQ-02`。长多行中文推荐使用 `--body-file` / `--summary-file` 彻底避开 Shell 引号转义；若回复未先走 `send` 的历史临时单，直接向 `reply` 传入 `--from <自> --to <收>` 即可自动建单并直推唤醒对方。
 
 ## 完整闭环示例
 
 ```sh
-# 1. 总控派单
+# 1. 总控派单（UTF-8 文件正文避开多行引号转义）
 agentops send --project . --from coordinator --to dev \
   --title "修复 Webhook 超时" --mode plan-only \
-  --body "先核对全部调用方并回报灰度方案。"
+  --body-file ./ticket.md
 
 # 2. 开发审出契约风险并暂停回执
 agentops transition --project . --id REQ-01 --state AUDITED \
@@ -57,7 +57,7 @@ agentops transition --project . --id REQ-01 --state APPROVED \
 
 # 4. 开发完工提交证据回执
 agentops reply --project . --id REQ-01 --status DONE \
-  --sha abc1234 --tests "pytest 24/24" --summary "已核验双字段返回。"
+  --sha abc1234 --tests "pytest 24/24" --summary-file ./receipt.md
 
 # 5. 总控独立复审后结项
 agentops close --project . --id REQ-01 --note "diff 与测试均已复核。"

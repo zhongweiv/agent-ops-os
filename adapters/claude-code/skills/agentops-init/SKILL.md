@@ -47,4 +47,6 @@ agentops spawn --role feature --feature-name billing-v2 --project . --lang en --
 agentops doctor --project .
 ```
 
+**Workspace isolation guard**: `bootstrap_project.py` automatically falls back to offline card mode when targeting a system temp directory or a path unrelated to the active conversation workspace (preventing scripts/tests from mutating live sidebar titles). Pass `--offline` to force offline mode or `--force-live` to override intentionally.
+
 For zero-copy tickets after setup, use [agentops-bus.md](../agentops-bus/SKILL.md).

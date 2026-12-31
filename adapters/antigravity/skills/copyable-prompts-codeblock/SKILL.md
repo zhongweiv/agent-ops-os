@@ -5,10 +5,10 @@ description: Always apply when delivering copy-paste text such as cross-track pr
 
 # Always Wrap Copyable Text in Fenced Code Blocks
 
-- Wrap any text meant to be copied and forwarded (cross-track prompts, receipts, emails, replies, social posts, notices, config snippets) in a standalone fenced Markdown code block (`text` / `markdown`) so the UI provides a one-click copy button.
+- **Do NOT use this rule for same-project Antigravity handovers or receipts**: Run `agentops send` / `reply` (see [agentops-bus.md](../agentops-bus/SKILL.md)) to wake the target track directly first. Use fenced Markdown code blocks (`text` / `markdown`) **only** when direct push fails, relaying across different IDEs, or delivering external emails/replies/social posts/notices/config snippets.
 - Never place copy-paste payloads in `>` blockquotes or plain paragraphs.
 - Keep only pure ready-to-paste text inside the block — no preamble, quotes, or extra commentary.
-- **Cross-track handover ticket & receipt format**:
+- **Fallback cross-track ticket & receipt format (only when direct push fails or cross-IDE)**:
   - **Line immediately above the block**: `[Open: <Target Role Name>](conversation://<id>) | Timing: Send now (or: Wave 2 - after [<Role>] receipt) | ID: <REQ-XX/slug> (add: Supersedes HH:mm draft when replacing an unsent prompt)`.
   - **Line 1 inside the block**:
     - Outgoing: `[Cross-Track Handover | YYYY-MM-DD HH:mm | <From> -> <To> | <ID> | Mode: <mode>]`

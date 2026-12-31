@@ -37,15 +37,15 @@ OPEN -> AUDITED -> APPROVED -> DONE -> VERIFIED -> CLOSED
 
 `agentops send`, `transition`, `reply`, and `close` automatically locate your ledger heading inside `.local/control-tower.md` semantically (`Request Ledger`, `Ticket Bus`, `REQ-XX`, or Chinese equivalent) and match the table's exact column count (5-column or 6-column tables). Other sections (such as Ads, SEO, or Ops progress) are never touched.
 
-Custom ticket IDs such as `REQ-A31` or `REQ-D23` are supported via `--id`; omitting `--id` auto-increments numeric IDs (`REQ-01`, `REQ-02`, ...).
+Custom ticket IDs and safe slugs such as `REQ-A31` or `retry-backoff-fix` are supported via `--id`; omitting `--id` auto-increments numeric IDs (`REQ-01`, `REQ-02`, ...). Use `--body-file` / `--summary-file` for multiline UTF-8 payloads without shell quoting issues, and pass `--from <self> --to <requester>` to `reply` for ad-hoc receipts on tasks not opened via `send`.
 
 ## Complete Loop Example
 
 ```sh
-# 1. Coordinator dispatches work
+# 1. Coordinator dispatches work (UTF-8 body file avoids quoting issues)
 agentops send --project . --from coordinator --to dev \
   --title "Fix webhook timeout" --mode plan-only \
-  --body "Audit callers and return a safe rollout plan."
+  --body-file ./ticket.md
 
 # 2. Dev finds a contract risk and pauses for approval
 agentops transition --project . --id REQ-01 --state AUDITED \
@@ -57,7 +57,7 @@ agentops transition --project . --id REQ-01 --state APPROVED \
 
 # 4. Dev finishes and emits an evidence-backed receipt
 agentops reply --project . --id REQ-01 --status DONE \
-  --sha abc1234 --tests "pytest 24/24" --summary "Verified dual-field response."
+  --sha abc1234 --tests "pytest 24/24" --summary-file ./receipt.md
 
 # 5. Coordinator verifies and closes
 agentops close --project . --id REQ-01 --note "Diff and tests verified."

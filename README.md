@@ -143,7 +143,7 @@ Full searchable docs site: **[zhongweiv.github.io/agent-ops-os](https://zhongwei
 | --- | --- |
 | [Quickstart (30s)](./docs/guide/quickstart.md) | [CLI Reference (`agentops`)](./docs/reference/cli.md) |
 | [Multi-Track &amp; Ticket Bus](./docs/guide/multi-track.md) | [Architecture, 10 CI Gates &amp; Tests](./docs/reference/architecture.md) |
-| [4-Zone Rule Isolation](./docs/guide/rule-zones.md) | [7-Chapter Playbook (`EVO-001` - `EVO-034`)](./core/en/playbook/references/evolution-log.md) |
+| [4-Zone Rule Isolation](./docs/guide/rule-zones.md) | [7-Chapter Playbook (`EVO-001` - `EVO-036`)](./core/en/playbook/references/evolution-log.md) |
 | [Self-Evolution Engine](./docs/guide/self-evolution.md) | [15 On-Demand Modules](./core/en/modules/) |
 | [9 Clients, Scope &amp; Uninstall](./docs/guide/clients.md) | [Daily Prompts &amp; 5 Habits](./docs/guide/tips.md) |
 

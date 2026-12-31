@@ -14,6 +14,7 @@ param(
   [ValidateSet("auto", "antigravity", "windows-task", "macos-launchd", "linux-cron")]
   [string]$EvolutionClient = "auto",
   [string]$Timezone = "UTC",
+  [switch]$AddToPath,
   [switch]$Purge
 )
 
@@ -87,7 +88,19 @@ try {
   if ($Scope -eq "global") {
     $BinDir = Join-Path $InstallRoot "bin"
     Write-Host "CLI installed at: $BinDir\agentops.cmd"
-    Write-Host "Add to PATH (PowerShell): `$env:Path = '$BinDir;' + `$env:Path"
+    if ($AddToPath) {
+      $curUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+      if (-not $curUserPath) { $curUserPath = "" }
+      $parts = $curUserPath -split ";" | Where-Object { $_ }
+      if ($parts -notcontains $BinDir) {
+        [Environment]::SetEnvironmentVariable("Path", (($parts + $BinDir) -join ";"), "User")
+        Write-Host "Added $BinDir to User PATH."
+      } else {
+        Write-Host "$BinDir is already in User PATH."
+      }
+    } else {
+      Write-Host "Add to PATH (PowerShell): `$env:Path = '$BinDir;' + `$env:Path (or pass -AddToPath to persist in User PATH)"
+    }
   }
 } finally {
   if (Test-Path $BuildTmp) { Remove-Item -Recurse -Force $BuildTmp }

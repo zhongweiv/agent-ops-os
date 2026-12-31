@@ -18,20 +18,21 @@ Prefer the unified `agentops` CLI (`~/.agent-ops-os/bin/agentops` or `agentops.c
 ## 2. Core Commands
 
 ```sh
-# Create ticket, sync control tower, auto-push via agentapi
+# Create ticket with UTF-8 body file (avoids shell quoting), sync control tower, auto-push via native agentapi
 agentops send --project . --from coordinator --to dev \
-  --title "Fix retry backoff" --mode commit-push --body "Audit live code first; add unit test."
+  --title "Fix retry backoff" --mode commit-push --body-file ./ticket.md
 
 # Assignee pauses on risk/flaw
 agentops transition --project . --id REQ-02 --state AUDITED --note "Found P1 caller mismatch"
 
-# Assignee emits receipt (auto-pushes back to sender)
-agentops reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "Verified clean"
+# Assignee emits receipt (for ad-hoc tickets not opened via `send`, pass --from <self> --to <requester>)
+agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
+  --status DONE --sha abc1234 --tests "pytest 12/12" --summary-file ./receipt.md
 
 # Sender verifies and closes
-agentops close --project . --id REQ-02 --note "Diff and live check passed"
+agentops close --project . --id retry-backoff-fix --note "Diff and live check passed"
 
-# Deterministic closure audit (never guess from chat history)
+# Deterministic closure audit (scans all *.json tickets, never guess from chat history)
 agentops status --project . --open-only --stale-hours 24
 ```
 

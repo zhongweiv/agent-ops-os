@@ -4,7 +4,7 @@ AgentOps OS 以一套中英 1:1 双语源目录（`core/en/` 与 `core/zh/`）�
 
 ## 单源编译管线
 
-- `core/en/` 与 `core/zh/`：严格 1:1 对齐的 `core-os.md`、7 章 `playbook/` + `evolution-log.md`（`EVO-001` 至 `EVO-034`）以及 15 份专项 `modules/`。
+- `core/en/` 与 `core/zh/`：严格 1:1 对齐的 `core-os.md`、7 章 `playbook/` + `evolution-log.md`（`EVO-001` 至 `EVO-036`）以及 15 份专项 `modules/`。
 - `scripts/build_adapters.py`：按目标客户端目录重写相对链接，将 `bootstrap_project.py` 与 `ticket_bus.py` 自包含打入 `skills/*/scripts/`，确保常驻核心 `< 12,000 B`。
 - `scripts/agentops.py`：统一命令入口，由 `scripts/install_helper.py` 自动写入 `~/.agent-ops-os/bin/`。
 

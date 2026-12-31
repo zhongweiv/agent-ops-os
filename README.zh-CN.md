@@ -143,7 +143,7 @@ AgentOps OS Doctor | Project: my-app | Type: web | main @ a1b2c3d
 | --- | --- |
 | [30 秒快速上手](./docs/zh/guide/quickstart.md) | [CLI 命令参考（`agentops`）](./docs/zh/reference/cli.md) |
 | [多线协作与工单总线](./docs/zh/guide/multi-track.md) | [架构设计、10 重 CI 门禁与双系统测试](./docs/zh/reference/architecture.md) |
-| [四区规则隔离](./docs/zh/guide/rule-zones.md) | [7 章实战手册与演进日志（`EVO-001` 至 `EVO-034`）](./core/zh/playbook/references/evolution-log.md) |
+| [四区规则隔离](./docs/zh/guide/rule-zones.md) | [7 章实战手册与演进日志（`EVO-001` 至 `EVO-036`）](./core/zh/playbook/references/evolution-log.md) |
 | [本地自主进化引擎](./docs/zh/guide/self-evolution.md) | [15 份专项按需模块](./core/zh/modules/) |
 | [9 端适配与无损卸载](./docs/zh/guide/clients.md) | [高频口令与 5 条高杠杆习惯](./docs/zh/guide/tips.md) |
 
