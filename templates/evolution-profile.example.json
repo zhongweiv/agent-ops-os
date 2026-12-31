@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "since_days": 7,
+  "min_distinct_conversations": 2,
+  "include_builtin_patterns": true,
+  "extra_log_paths": [],
+  "custom_signal_patterns": [
+    {
+      "name": "personal_habit",
+      "layer_hint": "Personal Overlay (~/.agent-ops-os/local-rules/personal-rules.md)",
+      "patterns": [
+        "(prefer|always use|stick to|my style|keep answers|too verbose|too terse)",
+        "(我习惯|我喜欢|以后回复|简洁一点|别废话|不要太长|直接给)"
+      ]
+    }
+  ],
+  "custom_redactions": [
+    {
+      "pattern": "ACME_INTERNAL_CODENAME",
+      "replacement": "<INTERNAL_PROJECT>"
+    }
+  ]
+}

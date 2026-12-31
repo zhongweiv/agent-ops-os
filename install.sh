@@ -11,6 +11,9 @@ TOOL="antigravity"
 LANG_CODE="en"
 SCOPE="global"
 PROJECT_DIR="$(pwd)"
+WITH_EVOLUTION="0"
+EVOLUTION_CLIENT="auto"
+EVOLUTION_TZ="UTC"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -19,14 +22,26 @@ while [ "$#" -gt 0 ]; do
     --lang) LANG_CODE="$2"; shift ;;
     --scope) SCOPE="$2"; shift ;;
     --project) PROJECT_DIR="$2"; shift ;;
+    --with-evolution) WITH_EVOLUTION="1" ;;
+    --evolution-client) EVOLUTION_CLIENT="$2"; shift ;;
+    --tz) EVOLUTION_TZ="$2"; shift ;;
     -h|--help)
-      echo "Usage: install.sh [update] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>]"
+      echo "Usage: install.sh [update] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>] [--with-evolution] [--evolution-client auto|antigravity|windows-task|macos-launchd|linux-cron] [--tz <IANA>]"
       exit 0
       ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
   esac
   shift
 done
+
+if command -v python3 >/dev/null 2>&1; then
+  PY_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+  PY_BIN="python"
+else
+  echo "Python 3 is required." >&2
+  exit 1
+fi
 
 mkdir -p "$INSTALL_ROOT"
 if [ ! -d "$REPO_DIR/.git" ]; then
@@ -37,7 +52,7 @@ fi
 
 BUILD_TMP="$(mktemp -d)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
-python3 "$REPO_DIR/scripts/build_adapters.py" --lang "$LANG_CODE" --out "$BUILD_TMP/adapters" --single-lang
+"$PY_BIN" "$REPO_DIR/scripts/build_adapters.py" --lang "$LANG_CODE" --out "$BUILD_TMP/adapters" --single-lang
 
 copy_tree() {
   src="$1"
@@ -99,4 +114,22 @@ else
   install_tool "$TOOL"
 fi
 
-echo "Done. Private project rules and evolution-local.md are untouched."
+# Non-destructively initialize personal self-evolution profile & local overlays.
+AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/mine_evolution.py" --init-profile
+
+if [ "$WITH_EVOLUTION" = "1" ]; then
+  evo_target="$EVOLUTION_CLIENT"
+  if [ "$evo_target" = "auto" ]; then
+    if [ "$TOOL" = "antigravity" ]; then
+      evo_target="antigravity"
+    elif [ "$(uname -s)" = "Darwin" ]; then
+      evo_target="macos-launchd"
+    else
+      evo_target="linux-cron"
+    fi
+  fi
+  AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/setup_evolution.py" \
+    --client "$evo_target" --lang "$LANG_CODE" --tz "$EVOLUTION_TZ"
+fi
+
+echo "Done. Private project rules, profile.json, personal-rules.md, and evolution-local.md are untouched."

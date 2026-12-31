@@ -8,7 +8,11 @@ param(
   [ValidateSet("global", "project")]
   [string]$Scope = "global",
   [string]$ProjectDir = (Get-Location).Path,
-  [string]$SourceRepo = ""
+  [string]$SourceRepo = "",
+  [switch]$WithEvolution,
+  [ValidateSet("auto", "antigravity", "windows-task", "macos-launchd", "linux-cron")]
+  [string]$EvolutionClient = "auto",
+  [string]$Timezone = "UTC"
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,7 +95,30 @@ try {
 
   $targets = if ($Tool -eq "all") { @("antigravity", "claude", "codex", "cursor", "gemini", "universal") } else { @($Tool) }
   foreach ($t in $targets) { Install-One $t }
-  Write-Host "Done. Private project rules and evolution-local.md are untouched."
+
+  # Non-destructively initialize personal self-evolution profile & local overlays.
+  $prevHome = $env:AGENT_OPS_OS_HOME
+  $env:AGENT_OPS_OS_HOME = $InstallRoot
+  try {
+    python (Join-Path $RepoDir "scripts\mine_evolution.py") --init-profile
+    if ($LASTEXITCODE -ne 0) { throw "mine_evolution.py --init-profile failed" }
+
+    if ($WithEvolution) {
+      $evoTarget = if ($EvolutionClient -ne "auto") {
+        $EvolutionClient
+      } elseif ($Tool -eq "antigravity") {
+        "antigravity"
+      } else {
+        "windows-task"
+      }
+      python (Join-Path $RepoDir "scripts\setup_evolution.py") --client $evoTarget --lang $Lang --tz $Timezone
+      if ($LASTEXITCODE -ne 0) { throw "setup_evolution.py failed" }
+    }
+  } finally {
+    $env:AGENT_OPS_OS_HOME = $prevHome
+  }
+
+  Write-Host "Done. Private project rules, profile.json, personal-rules.md, and evolution-local.md are untouched."
 } finally {
   if (Test-Path $BuildTmp) { Remove-Item -Recurse -Force $BuildTmp }
 }

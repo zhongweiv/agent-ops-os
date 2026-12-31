@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""7-gate validator for AgentOps OS: privacy, links, parity, budgets, plugin schema, symbols, author."""
+"""9-gate validator for AgentOps OS: privacy, links/images, parity, budgets, plugin schema, symbols, author, assets, drift."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import base64
 import filecmp
 import json
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,7 @@ SECRET_RE = re.compile(
 IPV4_RE = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b")
 SAFE_IPV4_PREFIXES = ("127.", "0.", "192.0.2.", "198.51.100.", "203.0.113.")
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)")
+HTML_IMG_SRC_RE = re.compile(r"<img\b[^>]*\bsrc=[\"']([^\"']+)[\"']", re.I)
 
 
 def iter_repo_text_files() -> list[Path]:
@@ -129,6 +131,40 @@ def gate_links(files: list[Path]) -> list[str]:
             resolved = (p.parent / t).resolve()
             if not resolved.exists():
                 errs.append(f"[links] {rel}: broken relative link -> {t}")
+        for target in HTML_IMG_SRC_RE.findall(stripped):
+            t = target.strip()
+            if t.startswith(("http://", "https://", "data:")):
+                continue
+            if t.startswith("file:///"):
+                errs.append(f"[links] {rel}: hardcoded machine file:/// image ({t})")
+                continue
+            resolved = (p.parent / t).resolve()
+            if not resolved.exists():
+                errs.append(f"[links] {rel}: broken relative image src -> {t}")
+    return errs
+
+
+def gate_assets() -> list[str]:
+    errs: list[str] = []
+    banner = ROOT / "assets" / "hero-banner.png"
+    if not banner.exists():
+        errs.append("[assets] missing assets/hero-banner.png")
+    else:
+        data = banner.read_bytes()
+        if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
+            errs.append("[assets] assets/hero-banner.png is not a valid PNG file")
+        else:
+            width, height = struct.unpack(">II", data[16:24])
+            if (width, height) != (1280, 640):
+                errs.append(f"[assets] assets/hero-banner.png must be 1280x640, got {width}x{height}")
+
+    for doc_pair in [
+        (ROOT / "docs" / "SELF_EVOLUTION.md", ROOT / "docs" / "SELF_EVOLUTION.zh-CN.md"),
+        (ROOT / "docs" / "PROJECT_LIFECYCLE.md", ROOT / "docs" / "PROJECT_LIFECYCLE.zh-CN.md"),
+    ]:
+        for dp in doc_pair:
+            if not dp.exists():
+                errs.append(f"[assets] missing bilingual doc: {dp.relative_to(ROOT).as_posix()}")
     return errs
 
 
@@ -262,15 +298,16 @@ def main() -> int:
     all_errs: list[str] = []
     gates = [
         ("1. Privacy & Zero-Leak", gate_privacy(files)),
-        ("2. Relative Links", gate_links(files)),
+        ("2. Relative Links & Imgs", gate_links(files)),
         ("3. Bilingual Parity", gate_bilingual_parity()),
         ("4. Context Budgets", gate_budgets()),
         ("5. Plugin Schema", gate_plugin_schema()),
         ("6. Symbol Hygiene", gate_symbols(files)),
         ("7. Git Author Safety", gate_git_author(args.skip_git_author)),
+        ("8. Assets & Docs Pair", gate_assets()),
     ]
     if args.check_adapters:
-        gates.append(("8. Adapter Drift", gate_adapter_drift()))
+        gates.append(("9. Adapter Drift", gate_adapter_drift()))
 
     for label, errs in gates:
         status = "PASS" if not errs else f"FAIL ({len(errs)})"

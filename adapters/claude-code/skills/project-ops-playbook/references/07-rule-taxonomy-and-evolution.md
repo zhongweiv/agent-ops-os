@@ -18,20 +18,21 @@ Solves the four long-term failure modes of growing agent rule sets: rule sprawl,
 3. Cross-project **workflow, checklist, or anonymized lesson** -> **Layer B** (`playbook/references/` or [evolution-log.md](./evolution-log.md)).
 4. Cross-project **1-line axiom needed on almost every turn** -> **Layer A** (merge into [core-os.md](../../../CLAUDE.md), keeping total `always_on < 16 KB`).
 
-## 2. Active Self-Evolution SOP (Real-Time + Weekly Log Mining)
+## 2. Dual-Track Self-Evolution SOP (Upstream Baseline + Personal Overlay)
 
 1. **5 capture signals**: Explicit user correction/mandate; pattern repeating `>=2` times across conversations; novel prod/policy/cache root cause; tool or API behavior shift; duplicate rule or budget pressure.
-2. **Weekly cross-project mining**: Run `python scripts/mine_evolution.py` to incrementally scan all local Antigravity, Claude Code, and Codex logs. It automatically redacts paths/emails/tokens/IPs and writes a private candidate report to `~/.agent-ops-os/reports/`, flagging patterns seen in `>=2` distinct conversations as `HIGH`.
-3. **Deduplicate & log**: Check existing modules and [evolution-log.md](./evolution-log.md) first. Store project-private rules in local `evolution-local.md` (never overwritten by updates); log generic rules as `EVO-XXX`.
-4. **Promote & validate**: Once confirmed or repeated `>=2` times, merge into Layer A/B/C and mark `PROMOTED`. Keep `core/en` and `core/zh` in 1:1 parity, run `python scripts/build_adapters.py`, and pass `python scripts/validate.py --check-adapters` before releasing.
-5. **Periodic pruning (every 15 entries)**: Merge overlapping entries and confirm `< 16 KB` always-on budget, zero dead links, and zero banned symbols.
-6. **Clickable Markdown links**: Whenever creating or editing a rule, playbook, plan, or summary `.md`, link every referenced existing `.md` file directly (excluding cross-project placeholder names).
+2. **Initialize personal evolution profile**: Run `python scripts/mine_evolution.py --init-profile` to create `~/.agent-ops-os/profile.json`, `local-rules/personal-rules.md`, and `local-rules/evolution-local.md` without overwriting existing files. Customize `custom_signal_patterns`, `custom_redactions`, and `extra_log_paths` to match your own habits and private tools.
+3. **Weekly cross-project mining**: Run `python scripts/mine_evolution.py` (or configure a local-only schedule via `python scripts/setup_evolution.py --client antigravity|windows-task|macos-launchd|linux-cron`). It incrementally scans local Antigravity, Claude Code, and Codex logs, redacts sensitive data locally, flags patterns seen in `>=2` distinct conversations as `HIGH`, and drafts personal overlay rows under `~/.agent-ops-os/reports/`. See the [Self-Sovereign Evolution Guide](https://github.com/zhongweiv/agent-ops-os/blob/main/docs/SELF_EVOLUTION.md).
+4. **Deduplicate & separate tracks**: Keep personal habits and repo-private lessons inside `~/.agent-ops-os/local-rules/` (never touched by upstream `update`). Log generic cross-project rules as `EVO-XXX` in [evolution-log.md](./evolution-log.md).
+5. **Promote & validate**: Once confirmed or repeated `>=2` times, merge generic rules into Layer A/B/C and mark `PROMOTED`. Keep `core/en` and `core/zh` in 1:1 parity, run `python scripts/build_adapters.py`, and pass `python scripts/validate.py --check-adapters` before releasing.
+6. **Periodic pruning (every 15 entries)**: Merge overlapping entries and confirm `< 16 KB` always-on budget, zero dead links, and zero banned symbols.
+7. **Clickable Markdown links**: Whenever creating or editing a rule, playbook, plan, or summary `.md`, link every referenced existing `.md` file directly (excluding cross-project placeholder names).
 
-## 3. 6-Step New Project Bootstrap
+## 3. 6-Step Project Bootstrap (Greenfield & Legacy)
 
-1. **Create 2 pinned tracks**: Following [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) Section 5, set up and pin `[Coordinator] Global Scheduling & Review` and `[Dev] Code & Releases` with bound project IDs and 6-element starter prompts.
-2. Copy `templates/project-AGENTS.md` to `<repo>/AGENTS.md`.
-3. Copy `templates/project-DESIGN.md` to `<repo>/DESIGN.md` for user-facing apps.
-4. Copy `templates/control-tower.template.md` to `.local/control-tower.md` and record the two track links plus `REQ-01`.
+1. **Run `agentops-init` (`bootstrap_project.py`)**: Following [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) Section 5 and [agentops-init.md](../../agentops-init/SKILL.md), run `init` on greenfield projects (establishes & pins `[Coordinator]` first, then spawns & pins `[Dev]`) or `refactor` on legacy projects (read-only audit table, non-destructive append, reversible archive, calibration cards).
+2. Ensure `<repo>/AGENTS.md` exists (created from `templates/project-AGENTS.md` on new repos; appended safely on legacy repos).
+3. Pass `--with-design` to copy `templates/project-DESIGN.md` to `<repo>/DESIGN.md` for user-facing apps.
+4. Confirm `.gitignore` ignores `.local/` and `.local/control-tower.md` records both tracks plus `REQ-01`.
 5. Add minimal zero-downtime swap + single-backup scripts and core CI drift tests before first launch.
-6. After first ship, close Gates 10-12: live check, real metrics review, and first `evolution-local.md` entry.
+6. After first ship, close Gates 10-12: live check, real metrics review, and first `.local/evolution-local.md` entry.

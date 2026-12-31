@@ -1,13 +1,13 @@
 {
   "name": "agent-ops-os",
   "displayName": "AgentOps OS",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Self-evolving multi-track AI Agent Ops OS: 12-gate dual review, anti-regression engineering, zero-downtime releases, visual QA, SEO/GEO growth, and cross-project evolution.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Bootstrap this project with AgentOps OS dual pinned tracks and a control tower",
-    "Run a 7-dimension pre-change audit on my proposed feature before writing code",
-    "Draft a cross-track handover ticket with live-code verification and receipt format"
+    "Initialize this project with AgentOps OS (make this chat Coordinator and spawn Dev)",
+    "Audit and refactor this legacy project's chats and roles without deleting history",
+    "From Coordinator, spawn a new specialist track or run a 7-dimension pre-change audit"
   ],
   "author": {
     "name": "zhongweiv",

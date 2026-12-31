@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def read_text(path: Path) -> str:
@@ -124,15 +124,15 @@ def build_antigravity(core_dir: Path, out_dir: Path, lang: str, logo_src: Path) 
         "logo": "assets/logo.svg",
         "suggestedPrompts": (
             [
-                "Bootstrap this project with AgentOps OS dual pinned tracks and a control tower",
-                "Run a 7-dimension pre-change audit on my proposed feature before writing code",
-                "Draft a cross-track handover ticket with live-code verification and receipt format",
+                "Initialize this project with AgentOps OS (make this chat Coordinator and spawn Dev)",
+                "Audit and refactor this legacy project's chats and roles without deleting history",
+                "From Coordinator, spawn a new specialist track or run a 7-dimension pre-change audit",
             ]
             if not is_zh
             else [
-                "按 AgentOps OS 为当前项目初始化置顶双线对话与总控看板",
-                "动手改代码前先对当前方案执行七维深度审查",
-                "按跨线票据与回执协议生成一份可复制的交接提示词",
+                "按 AgentOps OS 初始化当前新项目（确立总控并创建开发线）",
+                "体检并重构当前老项目的对话与职责（先预览对照表，零删除）",
+                "由总控按需新开一条专职分线，或对当前方案做改前七维审查",
             ]
         ),
         "author": {"name": "zhongweiv", "url": "https://github.com/zhongweiv"},

@@ -51,8 +51,9 @@ Full templates live in [copyable-prompts-codeblock.md](../../copyable-prompts-co
 
 ## 5. Creating, Initializing & Archiving Project Conversations (6-Step SOP)
 
-### Starting Quota
-- Bootstrap every new project with only **2 pinned tracks**: `[Coordinator] Global Scheduling & Review` and `[Dev] Code & Releases`.
+### Starting Quota & Sole Creation Authority
+- Establish **`[Coordinator] Global Scheduling & Review`** first. Every other track (`[Dev]`, specialist tracks, and `[Feature-Short]`) is created, deduplicated, and registered **solely by `[Coordinator]`**.
+- Bootstrap every new project with only **2 pinned tracks** (`[Coordinator]` + `[Dev]`). Use [agentops-init.md](../../agentops-init/SKILL.md) (`scripts/bootstrap_project.py init | refactor | spawn`) for one-command greenfield setup and non-destructive legacy refactoring (dry-run audit table first, reversible archive only, never permanent delete).
 - Add other tracks only when Section 2 conditions fire; isolate multi-phase features under `[Feature-Short]` with a dedicated `git worktree`.
 
 ### 6 Steps

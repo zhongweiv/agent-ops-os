@@ -3,6 +3,22 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- **One-command project bootstrap & legacy refactor (`scripts/bootstrap_project.py` + `agentops-init` skill)**: Enforces **Coordinator first, sole track creator** across both greenfield (`init`) and legacy (`refactor`) projects, plus deduplicated Coordinator-only track creation (`spawn`). Integrates natively with Antigravity `ConversationService` (zero `DeleteConversation` calls; reversible archive only) and falls back cleanly to `.local/bootstrap-prompts/` starter and calibration cards on Claude Code, Codex, Cursor, Gemini CLI, and Universal clients.
+- **Bilingual project lifecycle guides**: Added `docs/PROJECT_LIFECYCLE.md` and `docs/PROJECT_LIFECYCLE.zh-CN.md`, plus `EVO-026` in `evolution-log.md`.
+- **User self-sovereign evolution engine**: Every adopter can now evolve personal rules locally without waiting on upstream updates via `~/.agent-ops-os/profile.json`, `local-rules/personal-rules.md`, and `local-rules/evolution-local.md` (strictly preserved across `install update`).
+- **Cross-platform weekly scheduler generator (`scripts/setup_evolution.py`)**: Generates local-only weekly evolution jobs for Antigravity, Windows Task Scheduler, macOS `launchd`, and Linux `cron` (with `--dry-run` preview and opt-in `--apply`).
+- **Upgraded `scripts/mine_evolution.py`**: Added `--init-profile`, `--profile`, `--only-extra`, built-in `personal_habit` signal category, custom regex/redaction/log-path support via `profile.json`, and copy-paste personal overlay draft blocks.
+- **Installer integration (`install.sh` & `install.ps1`)**: Automatically initializes your personal profile non-destructively and adds `--with-evolution` / `-WithEvolution` flags (`--evolution-client`, `--tz`).
+- **Bilingual self-evolution guides**: Added `docs/SELF_EVOLUTION.md` and `docs/SELF_EVOLUTION.zh-CN.md`, plus `EVO-025` in `evolution-log.md`.
+- **Visual cover & redesigned bilingual READMEs**: Added `assets/hero-banner.png` (`1280x640`), Dual-Track Self-Evolution Mermaid diagram, `<details>` deep-dive sections, and expanded `scripts/validate.py` checks (`<img>` relative links, PNG dimensions, bilingual docs parity).
+
+### Changed
+- Bumped compiled Antigravity plugin version metadata to `1.1.0` across `adapters/antigravity/` and `adapters/antigravity-zh/`.
+- Updated `.github/workflows/ci.yml` description and validator output to reflect all 9 validation gates.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added
