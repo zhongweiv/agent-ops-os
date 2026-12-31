@@ -132,7 +132,7 @@ class TestAgentOpsCLI(unittest.TestCase):
     def test_version_and_help(self) -> None:
         p = run_py(SCRIPTS / "agentops.py", "--version")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("1.3.0", p.stdout)
+        self.assertIn("1.3.1", p.stdout)
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
@@ -406,7 +406,7 @@ class TestInstallAndUninstall(unittest.TestCase):
             launcher = ao_home / "bin" / ("agentops.cmd" if os.name == "nt" else "agentops")
             p_ver = subprocess.run([str(launcher), "--version"], capture_output=True, text=True, timeout=20)
             self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
-            self.assertIn("1.3.0", p_ver.stdout)
+            self.assertIn("1.3.1", p_ver.stdout)
 
             # Seed personal overlay and confirm normal uninstall preserves it
             (ao_home / "local-rules").mkdir(parents=True, exist_ok=True)

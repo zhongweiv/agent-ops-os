@@ -3,6 +3,14 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.1] - 2027-01-01
+
+### Added
+- **GetAPI.PRO brand identity**: Added official Monolith Portal mark (`assets/brand-mark.svg`), hero attribution line and `Built by GetAPI.PRO` badge across `README.md`, `README.zh-CN.md`, and docs home pages, plus structured footer links (`GetAPI.PRO`, `Models`, `API Docs`, `GitHub`) with clean UTM-free URLs strictly allowlisted in `scripts/validate.py`.
+
+### Fixed
+- **Cross-OS LF line endings (`.gitattributes`)**: Eliminated `windows-latest` CI `10. Adapter Drift` failures caused by Windows `core.autocrlf=true` checkout conversion.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added

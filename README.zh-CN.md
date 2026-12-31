@@ -4,6 +4,11 @@
   <h3>让多条 AI 编程对话像成熟工程团队一样协作。</h3>
   <p>双盲互审、四区规则隔离、零复制工单总线、本地自主进化 &mdash; 一套轻量内核（<code>&lt; 12 KB</code>）适配 9 大 AI 编程工具。</p>
   <p>
+    <img src="./assets/brand-mark.svg" alt="GetAPI.PRO" width="18" height="18" align="absmiddle" />
+    &nbsp;由 <a href="https://getapi.pro"><strong>GetAPI.PRO</strong></a>（统一 AI 模型 API 网关）开源 &mdash; 源自日常多线生产工程实战。
+  </p>
+  <p>
+    <a href="https://getapi.pro"><img src="https://img.shields.io/badge/Built%20by-GetAPI.PRO-0F172A?style=flat-square&labelColor=0D9488" alt="Built by GetAPI.PRO" /></a>
     <a href="https://zhongweiv.github.io/agent-ops-os/zh/"><img src="https://img.shields.io/badge/Docs-%E5%9C%A8%E7%BA%BF%E6%96%87%E6%A1%A3-0F766E?style=flat-square" alt="在线文档" /></a>
     <a href="https://github.com/zhongweiv/agent-ops-os/releases"><img src="https://img.shields.io/github/v/release/zhongweiv/agent-ops-os?style=flat-square&color=38BDF8" alt="Release" /></a>
     <a href="https://github.com/zhongweiv/agent-ops-os/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/zhongweiv/agent-ops-os/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
@@ -159,8 +164,21 @@ AgentOps OS Doctor | Project: my-app | Type: web | main @ a1b2c3d
 
 ---
 
-## 项目缘起与开源协议
+## 由 GetAPI.PRO 开源
 
-提炼自 [GetAPI.pro](https://getapi.pro) 的日常多对话研发、双盲互审发版与零停机运维实践。全部私有数据、密钥与内部配置已彻底剥离，由 Ubuntu + Windows 双系统 10 重自动化门禁持续把关。
+<table>
+  <tr>
+    <td width="56" align="center" valign="middle">
+      <a href="https://getapi.pro"><img src="./assets/brand-mark.svg" alt="GetAPI.PRO" width="36" height="36" /></a>
+    </td>
+    <td>
+      <strong><a href="https://getapi.pro">GetAPI.PRO</a></strong> &mdash; 统一 AI 模型 API 网关：原生协议直连、统一余额覆盖主流文本、图像、视频与语音模型、零数据留存。<br />
+      <sub>AgentOps OS 提炼自 GetAPI.PRO 的日常多对话研发、双盲互审发版与零停机运维实践。全部私有数据、密钥与内部配置已彻底剥离，由 Ubuntu + Windows 双系统 10 重自动化门禁持续把关。</sub><br />
+      <sub><a href="https://getapi.pro">GetAPI.PRO</a> &middot; <a href="https://getapi.pro/models">模型目录</a> &middot; <a href="https://getapi.pro/docs">API 文档</a> &middot; <a href="https://github.com/getapi-pro">GitHub</a></sub>
+    </td>
+  </tr>
+</table>
 
-[MIT License](./LICENSE) &middot; Copyright &copy; 2027 zhongweiv &middot; [参与贡献](./CONTRIBUTING.md) &middot; [安全策略](./SECURITY.md) &middot; [更新日志](./CHANGELOG.md)
+<p align="center">
+  <sub><a href="./LICENSE">MIT License</a> &middot; Copyright &copy; 2027 zhongweiv &middot; <a href="./CONTRIBUTING.md">参与贡献</a> &middot; <a href="./SECURITY.md">安全策略</a> &middot; <a href="./CHANGELOG.md">更新日志</a></sub>
+</p>

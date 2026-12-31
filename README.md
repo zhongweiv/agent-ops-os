@@ -4,6 +4,11 @@
   <h3>Run your AI coding chats like a disciplined engineering team.</h3>
   <p>Structured dual review, 4-zone isolated rules, a zero-copy ticket bus, and local self-evolution &mdash; one lightweight core (<code>&lt; 12 KB</code>) compiled for 9 AI coding tools.</p>
   <p>
+    <img src="./assets/brand-mark.svg" alt="GetAPI.PRO" width="18" height="18" align="absmiddle" />
+    &nbsp;Open-sourced by <a href="https://getapi.pro"><strong>GetAPI.PRO</strong></a> &mdash; unified AI model API gateway built with this operating system.
+  </p>
+  <p>
+    <a href="https://getapi.pro"><img src="https://img.shields.io/badge/Built%20by-GetAPI.PRO-0F172A?style=flat-square&labelColor=0D9488" alt="Built by GetAPI.PRO" /></a>
     <a href="https://zhongweiv.github.io/agent-ops-os/"><img src="https://img.shields.io/badge/Docs-Online-0F766E?style=flat-square" alt="Documentation" /></a>
     <a href="https://github.com/zhongweiv/agent-ops-os/releases"><img src="https://img.shields.io/github/v/release/zhongweiv/agent-ops-os?style=flat-square&color=38BDF8" alt="Release" /></a>
     <a href="https://github.com/zhongweiv/agent-ops-os/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/zhongweiv/agent-ops-os/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
@@ -159,8 +164,21 @@ Full searchable docs site: **[zhongweiv.github.io/agent-ops-os](https://zhongwei
 
 ---
 
-## Origin &amp; License
+## Built by GetAPI.PRO
 
-Distilled from daily multi-track engineering, dual-review releases, and zero-downtime operations behind [GetAPI.pro](https://getapi.pro). All private business data, keys, and internal configs are stripped and locked out by 10 automated CI gates across Ubuntu and Windows.
+<table>
+  <tr>
+    <td width="56" align="center" valign="middle">
+      <a href="https://getapi.pro"><img src="./assets/brand-mark.svg" alt="GetAPI.PRO" width="36" height="36" /></a>
+    </td>
+    <td>
+      <strong><a href="https://getapi.pro">GetAPI.PRO</a></strong> &mdash; Unified AI model API gateway built with native protocol passthrough, single unified balance across text, image, video &amp; audio models, and zero data retention.<br />
+      <sub>AgentOps OS was distilled directly from GetAPI.PRO&rsquo;s daily multi-track engineering, dual-review releases, and zero-downtime operations. All private data, keys, and internal configs are stripped and guarded by 10 automated CI gates across Ubuntu and Windows.</sub><br />
+      <sub><a href="https://getapi.pro">GetAPI.PRO</a> &middot; <a href="https://getapi.pro/models">Models</a> &middot; <a href="https://getapi.pro/docs">API Docs</a> &middot; <a href="https://github.com/getapi-pro">GitHub</a></sub>
+    </td>
+  </tr>
+</table>
 
-[MIT License](./LICENSE) &middot; Copyright &copy; 2027 zhongweiv &middot; [Contributing](./CONTRIBUTING.md) &middot; [Security](./SECURITY.md) &middot; [Changelog](./CHANGELOG.md)
+<p align="center">
+  <sub><a href="./LICENSE">MIT License</a> &middot; Copyright &copy; 2027 zhongweiv &middot; <a href="./CONTRIBUTING.md">Contributing</a> &middot; <a href="./SECURITY.md">Security</a> &middot; <a href="./CHANGELOG.md">Changelog</a></sub>
+</p>

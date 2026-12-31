@@ -84,10 +84,22 @@ def iter_repo_text_files() -> list[Path]:
     return sorted(files)
 
 
-ALLOWED_ATTRIBUTION_FILES = {"README.md", "README.zh-CN.md", "CHANGELOG.md"}
+ALLOWED_ATTRIBUTION_FILES = {
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "mkdocs.yml",
+    "docs/index.md",
+    "docs/zh/index.md",
+}
 _PUB_DOMAIN = base64.b64decode("Z2V0YXBpLnBybw==").decode("utf-8")
-PUBLIC_ORIGIN_URL_RE = re.compile(rf"(?<![a-z0-9.-])https://{re.escape(_PUB_DOMAIN)}(?![a-z0-9./-])", re.I)
-PUBLIC_ORIGIN_NAME_RE = re.compile(rf"(?<![a-z0-9.-]){re.escape(_PUB_DOMAIN)}(?![a-z0-9.-])", re.I)
+_PUB_GH_ORG = base64.b64decode("aHR0cHM6Ly9naXRodWIuY29tL2dldGFwaS1wcm8=").decode("utf-8")
+PUBLIC_ORIGIN_ALLOWED_RES = [
+    re.compile(rf"https://{re.escape(_PUB_DOMAIN)}(?:/models|/docs)?(?![a-z0-9./?_-])", re.I),
+    re.compile(rf"{re.escape(_PUB_GH_ORG)}(?![a-z0-9./?_-])", re.I),
+    re.compile(rf"built%20by-{re.escape(_PUB_DOMAIN)}(?=-0f172a)", re.I),
+    re.compile(rf"(?<![a-z0-9.]){re.escape(_PUB_DOMAIN)}(?![a-z0-9.])", re.I),
+]
 
 
 def gate_privacy(files: list[Path]) -> list[str]:
@@ -98,8 +110,10 @@ def gate_privacy(files: list[Path]) -> list[str]:
         txt = p.read_text(encoding="utf-8")
         low = txt.lower()
         if rel in ALLOWED_ATTRIBUTION_FILES:
-            low = PUBLIC_ORIGIN_URL_RE.sub("", low)
-            low = PUBLIC_ORIGIN_NAME_RE.sub("", low)
+            for rx in PUBLIC_ORIGIN_ALLOWED_RES:
+                low = rx.sub("", low)
+            if "utm_" in low:
+                errs.append(f"[privacy] {rel}: unexpected UTM parameter in public attribution file")
         for tok in private_tokens:
             if tok in low:
                 errs.append(f"[privacy] {rel}: matched forbidden private token (len={len(tok)})")
@@ -167,6 +181,10 @@ def gate_assets() -> list[str]:
             width, height = struct.unpack(">II", data[16:24])
             if (width, height) != (1280, 640):
                 errs.append(f"[assets] assets/hero-banner.png must be 1280x640, got {width}x{height}")
+
+    brand_mark = ROOT / "assets" / "brand-mark.svg"
+    if not brand_mark.exists():
+        errs.append("[assets] missing assets/brand-mark.svg")
 
     arch_img = ROOT / "assets" / "architecture-overview.png"
     if not arch_img.exists():

@@ -2,6 +2,11 @@
 
 **让多条 AI 编程对话像成熟工程团队一样协作。**
 
+<p>
+  <img src="https://raw.githubusercontent.com/zhongweiv/agent-ops-os/main/assets/brand-mark.svg" alt="GetAPI.PRO" width="18" height="18" align="absmiddle" />
+  &nbsp;由 <a href="https://getapi.pro" target="_blank" rel="noopener"><strong>GetAPI.PRO</strong></a>（统一 AI 模型 API 网关）开源 &mdash; 源自日常多线生产工程实战。
+</p>
+
 AgentOps OS 把一份干净的双语单源（常驻核心 `< 12 KB`）编译适配 **9 大 AI 编程工具**，通过**唯一写权与双盲互审**防止撞车、**四区目录隔离**避免规则打架、**零复制工单总线（`agentops send`）**消除手动复制粘贴，并自带**纯本地每周自主进化引擎**。
 
 <div class="ao-hero-grid" markdown>
@@ -47,3 +52,12 @@ AgentOps OS 把一份干净的双语单源（常驻核心 `< 12 KB`）编译适�
 - 阅读 [多线协作与工单总线](./guide/multi-track.md)，彻底告别手动复制长提示词。
 - 查阅 [CLI 命令参考](./reference/cli.md) 了解全部参数与用法。
 - 切换英文：[English Documentation](../index.md)。
+
+---
+
+## 由 GetAPI.PRO 开源
+
+<div class="ao-card">
+  <strong><img src="https://raw.githubusercontent.com/zhongweiv/agent-ops-os/main/assets/brand-mark.svg" alt="GetAPI.PRO" width="16" height="16" align="absmiddle" /> &nbsp;<a href="https://getapi.pro" target="_blank" rel="noopener">GetAPI.PRO</a></strong>
+  <span>统一 AI 模型 API 网关：原生协议直连、统一余额覆盖主流文本、图像、视频与语音模型、零数据留存。&middot; <a href="https://getapi.pro/models" target="_blank" rel="noopener">模型目录</a> &middot; <a href="https://getapi.pro/docs" target="_blank" rel="noopener">API 文档</a> &middot; <a href="https://github.com/getapi-pro" target="_blank" rel="noopener">GitHub</a></span>
+</div>
