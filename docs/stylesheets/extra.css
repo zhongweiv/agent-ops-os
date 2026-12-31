@@ -43,31 +43,50 @@
 
 .ao-hero-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
   margin: 1.25rem 0 1.75rem;
+}
+
+@media (max-width: 600px) {
+  .ao-hero-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ao-card {
   display: block;
-  padding: 1rem 1.1rem;
+  padding: 1rem 1.15rem;
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  transition: border-color 150ms ease, transform 150ms ease;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.03);
+  color: var(--md-default-fg-color) !important;
+  transition: border-color 150ms ease, background-color 150ms ease;
   text-decoration: none !important;
 }
 
 .ao-card:hover {
   border-color: var(--ao-sky);
+  background: rgba(56, 189, 248, 0.05);
 }
 
 .ao-card strong {
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3rem;
   font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color) !important;
 }
 
 .ao-card span {
-  font-size: 0.76rem;
-  opacity: 0.85;
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light) !important;
+}
+
+.md-header__button.md-logo img {
+  height: 1.35rem;
+  width: 1.35rem;
+  border-radius: 5px;
 }

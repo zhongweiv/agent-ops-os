@@ -2,7 +2,7 @@
   <img src="./assets/hero-banner.png" alt="AgentOps OS" width="100%" />
   <br /><br />
   <h3>Run your AI coding chats like a disciplined engineering team.</h3>
-  <p>Structured dual review, 4-zone isolated rules, a zero-copy ticket bus, and local self-evolution &mdash; one lightweight core (<code>&lt; 12 KB</code>) compiled for 9 AI coding tools.</p>
+  <p>Structured dual review, 4-zone isolated rules, a zero-copy ticket bus &amp; local self-evolution.<br />One lightweight core (<code>&lt; 12 KB</code>) compiled for 9 AI coding tools.</p>
   <p>
     <img src="./assets/brand-mark.svg" alt="GetAPI.PRO" width="18" height="18" align="absmiddle" />
     &nbsp;Open-sourced by <a href="https://getapi.pro"><strong>GetAPI.PRO</strong></a> &mdash; unified AI model API gateway built with this operating system.
