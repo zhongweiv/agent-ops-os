@@ -11,7 +11,7 @@ description: >-
 
 Replaces copy-pasting long handover prompts with a local persisted state machine under `<project>/.local/bus/REQ-XX.json` (`OPEN -> AUDITED -> APPROVED -> DONE -> VERIFIED -> CLOSED`, or `BLOCKED`), synced automatically with `.local/control-tower.md`.
 
-Run the bundled standalone script `./scripts/ticket_bus.py` (or `~/.agent-ops-os/repo/scripts/ticket_bus.py`).
+Prefer the unified `agentops` CLI (`~/.agent-ops-os/bin/agentops` or `agentops.cmd`). Bundled standalone fallback: `./scripts/ticket_bus.py`.
 
 ## 1. Three Transport Tiers
 
@@ -23,20 +23,20 @@ Run the bundled standalone script `./scripts/ticket_bus.py` (or `~/.agent-ops-os
 
 ```sh
 # Create ticket, sync control tower, auto-push via agentapi
-python ./scripts/ticket_bus.py send --project . --from coordinator --to dev \
+agentops send --project . --from coordinator --to dev \
   --title "Fix retry backoff" --mode commit-push --body "Audit live code first; add unit test."
 
 # Assignee pauses on risk/flaw
-python ./scripts/ticket_bus.py transition --project . --id REQ-02 --state AUDITED --note "Found P1 caller mismatch"
+agentops transition --project . --id REQ-02 --state AUDITED --note "Found P1 caller mismatch"
 
 # Assignee emits receipt (auto-pushes back to sender)
-python ./scripts/ticket_bus.py reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "Verified clean"
+agentops reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "Verified clean"
 
 # Sender verifies and closes
-python ./scripts/ticket_bus.py close --project . --id REQ-02 --note "Diff and live check passed"
+agentops close --project . --id REQ-02 --note "Diff and live check passed"
 
 # Deterministic closure audit (never guess from chat history)
-python ./scripts/ticket_bus.py status --project . --open-only --stale-hours 24
+agentops status --project . --open-only --stale-hours 24
 ```
 
 See [copyable-prompts-codeblock.md](../copyable-prompts-codeblock/SKILL.md) for manual fallback formatting when a recipient has no conversation ID.

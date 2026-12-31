@@ -1,0 +1,32 @@
+# CLI Reference (`agentops`)
+
+`agentops` is a single zero-dependency Python 3 entry point installed to `~/.agent-ops-os/bin/agentops` (macOS/Linux) and `%USERPROFILE%\.agent-ops-os\bin\agentops.cmd` (Windows).
+
+## Project Lifecycle
+
+| Command | Description | Key Flags |
+| --- | --- | --- |
+| `agentops init` | Initialize a new project (`Coordinator` first, `Dev` second) | `--project .`, `--lang en\|zh`, `--preset auto\|minimal\|engineering\|full-ops`, `--with-design`, `--apply` |
+| `agentops refactor` | Audit legacy repos & chats safely (preview by default, zero deletes) | `--project .`, `--lang en\|zh`, `--archive-unmatched`, `--plan-json <file>`, `--apply` |
+| `agentops spawn` | Coordinator-only: deduplicate and add one track | `--role <role>`, `--feature-name <slug>`, `--model pro\|flash`, `--apply` |
+| `agentops doctor` | 1-second health, budget, conflict & ticket audit | `--project .`, `--type auto\|web\|mobile\|desktop\|game\|backend\|cli` |
+
+## Zero-Copy Ticket Bus
+
+| Command | Description | Key Flags |
+| --- | --- | --- |
+| `agentops send` | Create ticket JSON, sync control tower, auto-push via `agentapi` | `--id REQ-A31` (optional), `--from`, `--to`, `--title`, `--mode plan-only\|commit-push\|deploy\|read-only`, `--body`, `--no-push` |
+| `agentops transition` | Advance state (`AUDITED` / `APPROVED` / `VERIFIED` / `BLOCKED`) | `--id`, `--state`, `--actor`, `--note`, `--no-push` |
+| `agentops reply` | Emit `DONE` or `BLOCKED` return receipt to sender | `--id`, `--status DONE\|BLOCKED`, `--sha`, `--tests`, `--summary`, `--no-push` |
+| `agentops close` | Close ticket after independent verification | `--id`, `--note` |
+| `agentops status` | Deterministic open/stale ticket listing | `--open-only`, `--stale-hours 24` |
+
+## Self-Evolution & Maintenance
+
+| Command | Description | Key Flags |
+| --- | --- | --- |
+| `agentops evolve` | Stream local logs and emit redacted weekly candidates | `--init-profile`, `--profile <path>`, `--dry-run`, `--only-extra`, `--since-days 7`, `--max-mb-per-file 32` |
+| `agentops schedule` | Generate local-only weekly schedule | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`, `--lang en\|zh`, `--tz UTC`, `--day sun`, `--hour 22`, `--apply`, `--fresh-conversation` |
+| `agentops update` | Pull upstream OS and refresh client adapters losslessly | `--tool <client\|all>`, `--lang en\|zh`, `--scope global\|project`, `--skip-pull` |
+| `agentops uninstall` | Strip only managed blocks and allowlisted skills | `--tool <client\|all>`, `--scope global\|project`, `--purge` |
+| `agentops --version` | Print installed CLI version | - |

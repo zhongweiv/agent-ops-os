@@ -1,0 +1,104 @@
+site_name: AgentOps OS
+site_description: Run your AI coding chats like a disciplined engineering team.
+site_url: https://zhongweiv.github.io/agent-ops-os/
+repo_name: zhongweiv/agent-ops-os
+repo_url: https://github.com/zhongweiv/agent-ops-os
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2027 zhongweiv &middot; MIT License
+
+theme:
+  name: material
+  language: en
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search
+
+exclude_docs: |
+  PROJECT_LIFECYCLE.md
+  PROJECT_LIFECYCLE.zh-CN.md
+  SELF_EVOLUTION.md
+  SELF_EVOLUTION.zh-CN.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+extra:
+  alternate:
+    - name: English
+      link: /agent-ops-os/
+      lang: en
+    - name: 简体中文
+      link: /agent-ops-os/zh/
+      lang: zh
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Quickstart: guide/quickstart.md
+      - Multi-Track & Ticket Bus: guide/multi-track.md
+      - 4-Zone Rule Isolation: guide/rule-zones.md
+      - Self-Evolution: guide/self-evolution.md
+      - 9 Clients & Uninstall: guide/clients.md
+      - Daily Tips & Prompts: guide/tips.md
+  - Reference:
+      - CLI Reference: reference/cli.md
+      - Architecture & CI Gates: reference/architecture.md
+  - 简体中文:
+      - 首页: zh/index.md
+      - 使用指南:
+          - 快速上手: zh/guide/quickstart.md
+          - 多线协作与工单总线: zh/guide/multi-track.md
+          - 四区规则隔离: zh/guide/rule-zones.md
+          - 自主进化引擎: zh/guide/self-evolution.md
+          - 9 端适配与卸载: zh/guide/clients.md
+          - 实战技巧与口令: zh/guide/tips.md
+      - 参考手册:
+          - CLI 命令参考: zh/reference/cli.md
+          - 架构与 CI 门禁: zh/reference/architecture.md

@@ -3,6 +3,21 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2027-01-01
+
+### Added
+- **Unified `agentops` CLI (`scripts/agentops.py`)**: Single command entry (`init`, `refactor`, `spawn`, `doctor`, `send`, `transition`, `reply`, `close`, `status`, `evolve`, `schedule`, `update`, `uninstall`, `--version`) auto-installed to `~/.agent-ops-os/bin/agentops` and `agentops.cmd` by `install_helper.py` so every documented command works from any directory.
+- **Full bilingual MkDocs Material docs site (`docs/`, `mkdocs.yml`, `.github/workflows/docs.yml`)**: Structured, searchable EN/ZH guides & CLI reference deployed automatically to GitHub Pages (`https://zhongweiv.github.io/agent-ops-os/`).
+- **Permanent cross-platform test suite (`tests/test_agent_ops_os.py`) & dual-OS CI matrix**: Automated `unittest` coverage running on both `ubuntu-latest` and `windows-latest` (CLI routing, 6 project types + monorepo detection, HTTP `ConversationService` stub with zero `DeleteConversation`, doctor conflict detection, ticket state machine & 5-column ledger isolation, 9-client install/uninstall/`--purge`, streaming miner, and 4-platform schedulers).
+- **Custom blueprint architecture diagram (`assets/architecture-overview.png`)**: Full-bleed `1280x720` visual paired with redesigned, calmer, scannable `README.md` and `README.zh-CN.md`.
+
+### Fixed
+- **Direct native `agentapi` push in `scripts/ticket_bus.py`**: Prioritizes `ANTIGRAVITY_AGENTAPI_EXE` over Windows `.bat` wrappers for lossless UTF-8 delivery and real-time target wake-up (verified live).
+- **Dynamic semantic control-tower sync**: `sync_control_tower_row` now locates the real ledger section semantically and matches exact table column counts (5-column or 6-column) without ever touching unrelated sections.
+- **Custom ticket IDs**: Supports `REQ-A31` / `REQ-D23` alphanumeric ticket IDs alongside auto-incrementing numeric `REQ-XX`.
+- **Monorepo & nested Git detection in `scripts/bootstrap_project.py`**: Scans one level down when root lacks markers so multi-repo workspaces detect accurate app type, stack, and nested Git repos without false warnings.
+- **Stronger `doctor` conflict checks**: Adds detection for zero-downtime vs container-recreate conflicts and unsafe force-push allowances.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

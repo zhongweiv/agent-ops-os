@@ -10,7 +10,7 @@ description: >-
 
 Enforces one golden rule across every project type: **establish `[Coordinator]` first; every other track is created, deduplicated, and registered only by `[Coordinator]`.**
 
-Run the bundled self-contained script `./scripts/bootstrap_project.py` (works even in cloned project repos without global setup; fallback: `~/.agent-ops-os/repo/scripts/bootstrap_project.py`).
+Prefer the unified `agentops` CLI (`~/.agent-ops-os/bin/agentops` or `agentops.cmd`). Bundled standalone fallback: `./scripts/bootstrap_project.py`.
 
 Full guide: [PROJECT_LIFECYCLE.md](https://github.com/zhongweiv/agent-ops-os/blob/main/docs/PROJECT_LIFECYCLE.md).
 
@@ -23,14 +23,14 @@ Full guide: [PROJECT_LIFECYCLE.md](https://github.com/zhongweiv/agent-ops-os/blo
 ## 2. Detect Greenfield vs. Legacy (Read-Only)
 
 ```sh
-python ./scripts/bootstrap_project.py refactor --project . --lang en
+agentops refactor --project . --lang en
 ```
 
 ## 3. Greenfield (`init`)
 
 ```sh
-python ./scripts/bootstrap_project.py init --project . --lang en --preset auto --with-design
-python ./scripts/bootstrap_project.py init --project . --lang en --preset auto --with-design --apply
+agentops init --project . --lang en --preset auto --with-design
+agentops init --project . --lang en --preset auto --with-design --apply
 ```
 
 ## 4. Legacy (`refactor` - Zero Permanent Deletes)
@@ -42,9 +42,9 @@ python ./scripts/bootstrap_project.py init --project . --lang en --preset auto -
 ## 5. Spawn Extra Tracks & Run Health Doctor
 
 ```sh
-python ./scripts/bootstrap_project.py spawn --role debug --project . --lang en --apply
-python ./scripts/bootstrap_project.py spawn --role feature --feature-name billing-v2 --project . --lang en --apply
-python ./scripts/bootstrap_project.py doctor --project .
+agentops spawn --role debug --project . --lang en --apply
+agentops spawn --role feature --feature-name billing-v2 --project . --lang en --apply
+agentops doctor --project .
 ```
 
 For zero-copy tickets after setup, use [agentops-bus.md](../agentops-bus/SKILL.md).

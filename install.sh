@@ -67,11 +67,12 @@ fi
 BUILD_TMP="$(mktemp -d)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
 "$PY_BIN" "$REPO_DIR/scripts/build_adapters.py" --lang "$LANG_CODE" --out "$BUILD_TMP/adapters" --single-lang
-"$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
+AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
   --action install \
   --tool "$TOOL" \
   --scope "$SCOPE" \
   --adapters-dir "$BUILD_TMP/adapters" \
+  --repo-dir "$REPO_DIR" \
   --home-dir "$HOME_DIR" \
   --project-dir "$PROJECT_DIR"
 
@@ -93,3 +94,7 @@ if [ "$WITH_EVOLUTION" = "1" ]; then
 fi
 
 echo "Done. Existing user rules, profile.json, personal-rules.md, and evolution-local.md are untouched."
+if [ "$SCOPE" = "global" ]; then
+  echo "CLI installed at: $INSTALL_ROOT/bin/agentops"
+  echo "Add to PATH: export PATH=\"$INSTALL_ROOT/bin:\$PATH\""
+fi

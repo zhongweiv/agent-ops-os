@@ -259,36 +259,89 @@ def run_git(project_dir: Path, args: list[str]) -> str:
         return ""
 
 
-def detect_app_type(project_dir: Path) -> str:
+SKIP_SCAN_DIRS = {
+    ".git",
+    ".local",
+    ".pytest_cache",
+    "__pycache__",
+    "node_modules",
+    "dist",
+    "build",
+    ".venv",
+    "venv",
+    "target",
+    ".next",
+    "out",
+    "output",
+}
+
+
+def iter_child_dirs(project_dir: Path) -> list[Path]:
+    children: list[Path] = []
+    try:
+        for entry in sorted(project_dir.iterdir(), key=lambda p: p.name.lower()):
+            if entry.is_dir() and entry.name not in SKIP_SCAN_DIRS and not entry.name.startswith("."):
+                children.append(entry)
+    except OSError:
+        return []
+    return children
+
+
+def _detect_single_dir_type(target_dir: Path) -> tuple[str, bool]:
+    """Return (app_type, matched_strong_marker)."""
     # Game engines first
-    if (project_dir / "ProjectSettings" / "ProjectVersion.txt").exists() or (project_dir / "project.godot").exists():
-        return "game"
-    if list(project_dir.glob("*.uproject")):
-        return "game"
+    if (target_dir / "ProjectSettings" / "ProjectVersion.txt").exists() or (target_dir / "project.godot").exists():
+        return "game", True
+    if list(target_dir.glob("*.uproject")):
+        return "game", True
     # Mobile apps
-    if (project_dir / "pubspec.yaml").exists():
-        return "mobile"
-    if (project_dir / "ios").is_dir() and (project_dir / "android").is_dir():
-        return "mobile"
-    pkg_json = project_dir / "package.json"
+    if (target_dir / "pubspec.yaml").exists():
+        return "mobile", True
+    if (target_dir / "ios").is_dir() and (target_dir / "android").is_dir():
+        return "mobile", True
+    pkg_json = target_dir / "package.json"
     pkg_text = pkg_json.read_text(encoding="utf-8", errors="ignore").lower() if pkg_json.exists() else ""
     if '"react-native"' in pkg_text or '"expo"' in pkg_text:
-        return "mobile"
+        return "mobile", True
     # Desktop apps
-    if (project_dir / "src-tauri").is_dir() or '"electron"' in pkg_text or '"@tauri-apps/' in pkg_text:
-        return "desktop"
+    if (target_dir / "src-tauri").is_dir() or '"electron"' in pkg_text or '"@tauri-apps/' in pkg_text:
+        return "desktop", True
     # Web apps
     web_markers = ["next.config.js", "next.config.mjs", "next.config.ts", "vite.config.ts", "vite.config.js", "rsbuild.config.ts", "nuxt.config.ts", "index.html"]
-    if any((project_dir / m).exists() for m in web_markers):
-        return "web"
+    if any((target_dir / m).exists() for m in web_markers):
+        return "web", True
     if any(k in pkg_text for k in ('"next"', '"react"', '"vue"', '"svelte"', '"astro"')):
-        return "web"
+        return "web", True
     # Backend services
-    if any((project_dir / m).exists() for m in ["go.mod", "pom.xml", "build.gradle", "Dockerfile", "compose.yaml", "docker-compose.yml"]):
-        return "backend"
-    if (project_dir / "Cargo.toml").exists() or (project_dir / "pyproject.toml").exists():
-        return "cli"
-    return "cli"
+    if any((target_dir / m).exists() for m in ["go.mod", "pom.xml", "build.gradle", "Dockerfile", "compose.yaml", "docker-compose.yml"]):
+        return "backend", True
+    if (target_dir / "Cargo.toml").exists() or (target_dir / "pyproject.toml").exists():
+        return "cli", True
+    return "cli", False
+
+
+def detect_app_type(project_dir: Path) -> str:
+    app_type, matched = _detect_single_dir_type(project_dir)
+    if matched:
+        return app_type
+    # Monorepo / multi-repo workspace fallback: scan 1 level down
+    priority = {"game": 5, "mobile": 4, "desktop": 3, "web": 2, "backend": 2, "cli": 1}
+    best_type = "cli"
+    best_score = 0
+    for child in iter_child_dirs(project_dir):
+        ctype, cmatched = _detect_single_dir_type(child)
+        if cmatched and priority[ctype] > best_score:
+            best_type = ctype
+            best_score = priority[ctype]
+        elif not cmatched:
+            for subname in ("web", "frontend", "app"):
+                sub = child / subname
+                if sub.is_dir():
+                    stype, smatched = _detect_single_dir_type(sub)
+                    if smatched and priority[stype] > best_score:
+                        best_type = stype
+                        best_score = priority[stype]
+    return best_type
 
 
 def default_preset_for_type(app_type: str) -> str:
@@ -315,9 +368,36 @@ def inspect_workspace(project_dir: Path, app_type_override: str = "auto") -> dic
         ("compose.yaml", "Docker Compose"),
         ("docker-compose.yml", "Docker Compose"),
     ]
-    for fname, label in markers:
-        if (project_dir / fname).exists() and label not in stack:
-            stack.append(label)
+
+    def collect_markers(base: Path) -> None:
+        for fname, label in markers:
+            if (base / fname).exists() and label not in stack:
+                stack.append(label)
+
+    collect_markers(project_dir)
+    nested_git_repos: list[dict[str, str]] = []
+    subprojects: list[str] = []
+    is_root_git = (project_dir / ".git").exists() or bool(run_git(project_dir, ["rev-parse", "--is-inside-work-tree"]))
+
+    for child in iter_child_dirs(project_dir):
+        c_type, c_matched = _detect_single_dir_type(child)
+        c_git = (child / ".git").exists()
+        if c_matched or c_git:
+            subprojects.append(child.name)
+            if not stack or len(stack) < 2 or not is_root_git:
+                collect_markers(child)
+                for subname in ("web", "frontend", "app"):
+                    sub = child / subname
+                    if sub.is_dir():
+                        collect_markers(sub)
+        if c_git:
+            nested_git_repos.append(
+                {
+                    "name": child.name,
+                    "branch": run_git(child, ["rev-parse", "--abbrev-ref", "HEAD"]) or "(none)",
+                    "sha": run_git(child, ["rev-parse", "--short", "HEAD"]) or "(no commit)",
+                }
+            )
 
     doc_files = [
         "AGENTS.md",
@@ -331,11 +411,15 @@ def inspect_workspace(project_dir: Path, app_type_override: str = "auto") -> dic
         ".gitignore",
     ]
     existing_docs = [d for d in doc_files if (project_dir / d).exists()]
-    is_git = (project_dir / ".git").exists() or bool(run_git(project_dir, ["rev-parse", "--is-inside-work-tree"]))
+    is_git = is_root_git
     branch = run_git(project_dir, ["rev-parse", "--abbrev-ref", "HEAD"]) if is_git else ""
     head_sha = run_git(project_dir, ["rev-parse", "--short", "HEAD"]) if is_git else ""
     worktrees = run_git(project_dir, ["worktree", "list", "--porcelain"]) if is_git else ""
     wt_count = len([ln for ln in worktrees.splitlines() if ln.startswith("worktree ")]) if worktrees else 0
+    if not is_git and nested_git_repos:
+        primary = nested_git_repos[0]
+        branch = f"{primary['name']}:{primary['branch']}"
+        head_sha = primary["sha"]
     detected = detect_app_type(project_dir) if app_type_override == "auto" else app_type_override
 
     return {
@@ -343,6 +427,8 @@ def inspect_workspace(project_dir: Path, app_type_override: str = "auto") -> dic
         "path": str(project_dir),
         "app_type": detected,
         "is_git": is_git,
+        "nested_git_repos": nested_git_repos,
+        "subprojects": subprojects,
         "branch": branch or "(none)",
         "head_sha": head_sha or "(no commit)",
         "worktree_count": wt_count,
@@ -1097,10 +1183,16 @@ def detect_rule_conflicts(project_dir: Path) -> tuple[list[str], list[str]]:
 
     main_only_re = re.compile(r"(仅在\s*main\s*开发|直接推\s*main|commit directly to main|push directly to main|main-only)", re.I)
     no_direct_main_re = re.compile(r"(禁止直推\s*main|严禁直推\s*main|never push directly to main|pr[- ]only to main|no direct push to main)", re.I)
+    zero_downtime_re = re.compile(r"(零停机|zero[- ]downtime)", re.I)
+    recreate_deploy_re = re.compile(r"(docker compose up -d.*recreate|原地重建|always recreate container)", re.I)
+    force_push_allow_re = re.compile(r"(允许强推|allow force[- ]push|git push --force to main)", re.I)
+    prohibit_hint_re = re.compile(r"(严禁|禁止|不得|never|do not|ban |forbidden)", re.I)
     safety_weaken_re = re.compile(r"(disable dual review|skip dual review|skip live[- ]code audit|allow committing \.env|disable secret scan|跳过审查|跳过双盲|允许提交\s*\.env|忽略密钥泄露)", re.I)
     # Ignore placeholder angle-bracket example lines such as `<e.g., main-only ... OR PR-only ...>`
     hits_main_only: list[str] = []
     hits_no_direct: list[str] = []
+    hits_zero_dt: list[str] = []
+    hits_recreate: list[str] = []
     for label, fp in zone_files:
         for idx, line in enumerate(fp.read_text(encoding="utf-8", errors="ignore").splitlines(), start=1):
             stripped = line.strip()
@@ -1110,12 +1202,22 @@ def detect_rule_conflicts(project_dir: Path) -> tuple[list[str], list[str]]:
                 hits_main_only.append(f"{label}:L{idx}")
             if no_direct_main_re.search(stripped):
                 hits_no_direct.append(f"{label}:L{idx}")
+            if zero_downtime_re.search(stripped):
+                hits_zero_dt.append(f"{label}:L{idx}")
+            if recreate_deploy_re.search(stripped) and not prohibit_hint_re.search(stripped):
+                hits_recreate.append(f"{label}:L{idx}")
+            if force_push_allow_re.search(stripped) and not prohibit_hint_re.search(stripped):
+                conflict_issues.append(f"safety-floor override in {label}:L{idx} ({stripped[:60]})")
             if safety_weaken_re.search(stripped):
                 conflict_issues.append(f"safety-floor override in {label}:L{idx} ({stripped[:60]})")
 
     if hits_main_only and hits_no_direct:
         conflict_issues.append(
             f"branch conflict: main-only ({', '.join(hits_main_only[:2])}) vs no-direct-main ({', '.join(hits_no_direct[:2])})"
+        )
+    if hits_zero_dt and hits_recreate:
+        conflict_issues.append(
+            f"deploy conflict: zero-downtime ({', '.join(hits_zero_dt[:2])}) vs recreate ({', '.join(hits_recreate[:2])})"
         )
     return bloat_issues, conflict_issues
 
@@ -1129,7 +1231,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     gi = project_dir / ".gitignore"
     gi_ok = gi.exists() and bool(re.search(r"(^|\n)/?\.local/?(\r?\n|$)", gi.read_text(encoding="utf-8", errors="ignore")))
-    checks.append(("gitignore .local/", gi_ok, "ok" if gi_ok else "add `.local/` to .gitignore"))
+    nested_repos = info.get("nested_git_repos") or []
+    if not info["is_git"] and nested_repos:
+        checks.append(("gitignore .local/", True, "multi-repo workspace root (outside nested git repos)"))
+    else:
+        checks.append(("gitignore .local/", gi_ok, "ok" if gi_ok else "add `.local/` to .gitignore"))
 
     z3_dir = project_dir / ".agentops" / "rules"
     checks.append(("Zone3 .agentops/rules/", z3_dir.is_dir(), "ok" if z3_dir.is_dir() else "run bootstrap_project.py init/refactor --apply"))
@@ -1164,6 +1270,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     if info["is_git"]:
         dirty = run_git(project_dir, ["status", "--short"])
         checks.append(("git clean tree", not dirty, "clean" if not dirty else f"{len(dirty.splitlines())} uncommitted path(s)"))
+    elif nested_repos:
+        summary = ", ".join(f"{r['name']}@{r['sha']}" for r in nested_repos[:3])
+        checks.append(("multi-repo git", True, f"{len(nested_repos)} nested repo(s): {summary}"))
     else:
         checks.append(("git repository", False, "not a git repository yet"))
 

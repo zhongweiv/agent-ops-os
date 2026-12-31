@@ -168,9 +168,26 @@ def gate_assets() -> list[str]:
             if (width, height) != (1280, 640):
                 errs.append(f"[assets] assets/hero-banner.png must be 1280x640, got {width}x{height}")
 
+    arch_img = ROOT / "assets" / "architecture-overview.png"
+    if not arch_img.exists():
+        errs.append("[assets] missing assets/architecture-overview.png")
+    else:
+        adata = arch_img.read_bytes()
+        if len(adata) < 24 or adata[:8] != b"\x89PNG\r\n\x1a\n":
+            errs.append("[assets] assets/architecture-overview.png is not a valid PNG file")
+
     for doc_pair in [
         (ROOT / "docs" / "SELF_EVOLUTION.md", ROOT / "docs" / "SELF_EVOLUTION.zh-CN.md"),
         (ROOT / "docs" / "PROJECT_LIFECYCLE.md", ROOT / "docs" / "PROJECT_LIFECYCLE.zh-CN.md"),
+        (ROOT / "docs" / "index.md", ROOT / "docs" / "zh" / "index.md"),
+        (ROOT / "docs" / "guide" / "quickstart.md", ROOT / "docs" / "zh" / "guide" / "quickstart.md"),
+        (ROOT / "docs" / "guide" / "multi-track.md", ROOT / "docs" / "zh" / "guide" / "multi-track.md"),
+        (ROOT / "docs" / "guide" / "rule-zones.md", ROOT / "docs" / "zh" / "guide" / "rule-zones.md"),
+        (ROOT / "docs" / "guide" / "self-evolution.md", ROOT / "docs" / "zh" / "guide" / "self-evolution.md"),
+        (ROOT / "docs" / "guide" / "clients.md", ROOT / "docs" / "zh" / "guide" / "clients.md"),
+        (ROOT / "docs" / "guide" / "tips.md", ROOT / "docs" / "zh" / "guide" / "tips.md"),
+        (ROOT / "docs" / "reference" / "cli.md", ROOT / "docs" / "zh" / "reference" / "cli.md"),
+        (ROOT / "docs" / "reference" / "architecture.md", ROOT / "docs" / "zh" / "reference" / "architecture.md"),
     ]:
         for dp in doc_pair:
             if not dp.exists():

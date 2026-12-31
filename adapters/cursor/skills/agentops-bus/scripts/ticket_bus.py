@@ -52,7 +52,8 @@ ROLE_TAGS = {
 }
 
 CONV_LINK_RE = re.compile(r"conversation://([A-Za-z0-9-]+)")
-REQ_ID_RE = re.compile(r"^REQ-(\d+)$", re.I)
+REQ_ID_RE = re.compile(r"^REQ-[A-Z0-9-]+$", re.I)
+NUMERIC_REQ_RE = re.compile(r"^REQ-(\d+)$", re.I)
 
 
 def now_iso() -> str:
@@ -105,10 +106,17 @@ def next_req_id(bdir: Path) -> str:
     max_n = 0
     if bdir.exists():
         for fp in bdir.glob("REQ-*.json"):
-            m = REQ_ID_RE.match(fp.stem)
+            m = NUMERIC_REQ_RE.match(fp.stem)
             if m:
                 max_n = max(max_n, int(m.group(1)))
     return f"REQ-{max_n + 1:02d}"
+
+
+def validate_req_id(req_id: str) -> str:
+    clean = req_id.strip().upper()
+    if not REQ_ID_RE.match(clean):
+        raise SystemExit(f"Invalid ticket ID '{req_id}': expected REQ-<alphanumeric/hyphen> (e.g. REQ-01, REQ-A31).")
+    return clean
 
 
 def ticket_path(project_dir: Path, req_id: str) -> Path:
@@ -130,49 +138,130 @@ def save_ticket(project_dir: Path, ticket: dict) -> Path:
     return fp
 
 
+def _is_ledger_heading(line: str) -> bool:
+    if not line.startswith("## "):
+        return False
+    low = line.lower()
+    if "request ledger" in low or "ticket bus" in low or "req-xx" in low:
+        return True
+    if "跨线" in line and ("需求" in line or "工单" in line or "台账" in line):
+        return True
+    return False
+
+
+def _split_md_cells(line: str) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        stripped = stripped[1:]
+    if stripped.endswith("|"):
+        stripped = stripped[:-1]
+    return [c.strip() for c in stripped.split("|")]
+
+
+def _format_ledger_row(ticket: dict, col_count: int, existing_cells: list[str] | None = None) -> str:
+    req_id = ticket["id"]
+    sender = ticket["from"]
+    assignee = ticket["to"]
+    mode = ticket["mode"]
+    state = ticket["state"]
+    title = str(ticket.get("title") or "").replace("|", "/").replace("\n", " ").strip()[:80]
+    note = str(ticket.get("last_note") or title).replace("|", "/").replace("\n", " ").strip()[:80]
+
+    if col_count == 5:
+        # 5-column style: | ID | Requester | Description | Module/Route | Status |
+        route_cell = existing_cells[3] if existing_cells and len(existing_cells) >= 4 and existing_cells[3] else f"`{mode}`"
+        status_cell = f"`{state}`（{note}）" if note and note != title else f"`{state}`"
+        cells = [f"`{req_id}`", sender, title, route_cell, status_cell]
+    elif col_count == 6:
+        # 6-column standard style: | ID | From | To | Mode | Status | Notes |
+        cells = [f"`{req_id}`", sender, assignee, mode, f"`{state}`", note]
+    else:
+        base = [f"`{req_id}`", sender, assignee, mode, f"`{state}`", note]
+        if col_count <= 0:
+            col_count = 6
+        if col_count <= len(base):
+            cells = base[:col_count]
+        else:
+            cells = base + [""] * (col_count - len(base))
+    return "| " + " | ".join(cells) + " |"
+
+
 def sync_control_tower_row(project_dir: Path, ticket: dict) -> None:
     ct = control_tower_path(project_dir)
     if not ct.exists():
         return
     lines = ct.read_text(encoding="utf-8", errors="ignore").splitlines()
     req_id = ticket["id"]
-    note = str(ticket.get("last_note") or ticket.get("title") or "").replace("|", "/").replace("\n", " ").strip()[:80]
-    row = f"| `{req_id}` | {ticket['from']} | {ticket['to']} | {ticket['mode']} | `{ticket['state']}` | {note} |"
 
-    updated = False
+    # Locate semantic ledger section bounds [sec_start, sec_end)
+    sec_start = None
+    sec_end = len(lines)
     for idx, ln in enumerate(lines):
-        if f"`{req_id}`" in ln and ln.strip().startswith("|"):
-            lines[idx] = row
-            updated = True
+        if _is_ledger_heading(ln):
+            sec_start = idx
+            continue
+        if sec_start is not None and idx > sec_start and ln.startswith("## "):
+            sec_end = idx
             break
 
-    if not updated:
-        insert_idx = None
-        in_ledger = False
-        for idx, ln in enumerate(lines):
-            if ln.startswith("## 5.") or "REQ-XX" in ln:
-                in_ledger = True
-                continue
-            if in_ledger and ln.startswith("## "):
-                insert_idx = idx
-                break
-        if insert_idx is None:
-            while lines and not lines[-1].strip():
-                lines.pop()
-            lines.append(row)
+    if sec_start is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines.extend(
+            [
+                "",
+                "## Ticket Bus Ledger (`REQ-XX`)",
+                "",
+                "| ID | From | To | Mode | Status | Notes |",
+                "| --- | --- | --- | --- | --- | --- |",
+                _format_ledger_row(ticket, 6),
+            ]
+        )
+        ct.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        return
+
+    # Detect actual table header column count inside this section only
+    col_count = 6
+    table_last_idx = None
+    existing_idx = None
+    existing_cells: list[str] | None = None
+    for idx in range(sec_start + 1, sec_end):
+        ln = lines[idx]
+        if not ln.strip().startswith("|"):
+            continue
+        cells = _split_md_cells(ln)
+        if table_last_idx is None:
+            col_count = len(cells)
+        table_last_idx = idx
+        if f"`{req_id}`" in ln or (cells and cells[0].strip("` ") == req_id):
+            existing_idx = idx
+            existing_cells = cells
+
+    if existing_idx is not None:
+        lines[existing_idx] = _format_ledger_row(ticket, col_count, existing_cells)
+    else:
+        new_row = _format_ledger_row(ticket, col_count)
+        if table_last_idx is not None:
+            lines.insert(table_last_idx + 1, new_row)
         else:
-            while insert_idx > 0 and not lines[insert_idx - 1].strip():
+            insert_idx = sec_end
+            while insert_idx > sec_start + 1 and not lines[insert_idx - 1].strip():
                 insert_idx -= 1
-            lines.insert(insert_idx, row)
+            lines.insert(insert_idx, new_row)
 
     ct.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def sanitize_cli_arg(text: str) -> str:
-    """Keep wake-up messages single-line and free of cmd.exe metacharacters for .bat shims."""
+    """Keep wake-up messages single-line and free of cmd.exe metacharacters for .bat/.cmd shims."""
     cleaned = re.sub(r"[\r\n]+", " ", str(text))
     cleaned = re.sub(r'[|&<>^"%]+', " ", cleaned)
     return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def normalize_single_line(text: str) -> str:
+    """Collapse newlines cleanly without stripping UTF-8 or safe punctuation for native binaries."""
+    return re.sub(r"[\r\n]+", " ", str(text)).strip()
 
 
 def try_push_agentapi(recipient_id: str, title: str, message: str, no_push: bool) -> tuple[bool, str]:
@@ -180,19 +269,37 @@ def try_push_agentapi(recipient_id: str, title: str, message: str, no_push: bool
         return False, "push skipped (--no-push)"
     if not recipient_id:
         return False, "no recipient conversation ID"
+
     override = os.environ.get("AGENT_OPS_OS_AGENTAPI", "").strip()
-    exe = override if override else shutil.which("agentapi")
-    if not exe:
-        return False, "agentapi CLI not found on PATH"
-    safe_title = sanitize_cli_arg(title)[:120]
-    safe_msg = sanitize_cli_arg(message)[:600]
-    cmd = [exe, "send-message", f"--title={safe_title}", recipient_id, safe_msg]
+    native_exe = os.environ.get("ANTIGRAVITY_AGENTAPI_EXE", "").strip()
+
+    if override:
+        is_batch = override.lower().endswith((".bat", ".cmd"))
+        safe_title = (sanitize_cli_arg(title) if is_batch else normalize_single_line(title))[:120]
+        safe_msg = (sanitize_cli_arg(message) if is_batch else normalize_single_line(message))[:1000]
+        cmd = [override, "send-message", f"--title={safe_title}", recipient_id, safe_msg]
+        transport = "override"
+    elif native_exe and Path(native_exe).is_file():
+        safe_title = normalize_single_line(title)[:120]
+        safe_msg = normalize_single_line(message)[:1000]
+        cmd = [native_exe, "agentapi", "send-message", f"--title={safe_title}", recipient_id, safe_msg]
+        transport = "native"
+    else:
+        exe = shutil.which("agentapi")
+        if not exe:
+            return False, "agentapi CLI not found on PATH"
+        is_batch = exe.lower().endswith((".bat", ".cmd"))
+        safe_title = (sanitize_cli_arg(title) if is_batch else normalize_single_line(title))[:120]
+        safe_msg = (sanitize_cli_arg(message) if is_batch else normalize_single_line(message))[:1000]
+        cmd = [exe, "send-message", f"--title={safe_title}", recipient_id, safe_msg]
+        transport = "path-batch" if is_batch else "path"
+
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
         if proc.returncode == 0:
-            return True, f"delivered to {recipient_id[:8]}"
-        err = (proc.stderr or proc.stdout or "").strip()[:160]
-        return False, f"agentapi exited {proc.returncode}: {err}"
+            return True, f"delivered ({transport}) to {recipient_id[:8]}"
+        err = (proc.stderr or proc.stdout or "").strip()[:200]
+        return False, f"agentapi ({transport}) exited {proc.returncode}: {err}"
     except (OSError, subprocess.SubprocessError) as exc:
         return False, f"agentapi error: {exc}"
 
@@ -235,7 +342,7 @@ def cmd_send(args: argparse.Namespace) -> int:
     if not to_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", args.to.strip(), re.I):
         to_cid = args.to.strip()
 
-    req_id = args.id.strip().upper() if args.id else next_req_id(bus_dir(project_dir))
+    req_id = validate_req_id(args.id) if args.id else next_req_id(bus_dir(project_dir))
     ts = now_iso()
     ticket = {
         "schema_version": 1,

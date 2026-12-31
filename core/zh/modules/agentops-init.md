@@ -9,7 +9,7 @@ description: >-
 
 全品类项目只守一条铁律：**先确立 `【总控】`，其余一切分线对话一律由 `【总控】` 统一创建、查重与登记看板。**
 
-优先运行技能自带的独立脚本 `./scripts/bootstrap_project.py`（克隆团队仓库即用，无需额外安装路径；兜底 `~/.agent-ops-os/repo/scripts/bootstrap_project.py`）。
+优先使用全局统一 `agentops` 命令（`~/.agent-ops-os/bin/agentops` 或 `agentops.cmd`）；无全局安装时可运行技能自带脚本 `./scripts/bootstrap_project.py`。
 
 完整说明见 [PROJECT_LIFECYCLE.zh-CN.md](https://github.com/zhongweiv/agent-ops-os/blob/main/docs/PROJECT_LIFECYCLE.zh-CN.md)。
 
@@ -22,14 +22,14 @@ description: >-
 ## 二、先只读判定新项目还是老项目
 
 ```sh
-python ./scripts/bootstrap_project.py refactor --project . --lang zh
+agentops refactor --project . --lang zh
 ```
 
 ## 三、新项目开局（`init`）
 
 ```sh
-python ./scripts/bootstrap_project.py init --project . --lang zh --preset auto --with-design
-python ./scripts/bootstrap_project.py init --project . --lang zh --preset auto --with-design --apply
+agentops init --project . --lang zh --preset auto --with-design
+agentops init --project . --lang zh --preset auto --with-design --apply
 ```
 
 ## 四、老项目无损重构（`refactor` · 零永久删除）
@@ -41,9 +41,9 @@ python ./scripts/bootstrap_project.py init --project . --lang zh --preset auto -
 ## 五、总控增开分线与 `doctor` 一键体检
 
 ```sh
-python ./scripts/bootstrap_project.py spawn --role debug --project . --lang zh --apply
-python ./scripts/bootstrap_project.py spawn --role feature --feature-name billing-v2 --project . --lang zh --apply
-python ./scripts/bootstrap_project.py doctor --project .
+agentops spawn --role debug --project . --lang zh --apply
+agentops spawn --role feature --feature-name billing-v2 --project . --lang zh --apply
+agentops doctor --project .
 ```
 
 日常跨线自动传票与回执闭环见 [agentops-bus.md](./agentops-bus.md)。

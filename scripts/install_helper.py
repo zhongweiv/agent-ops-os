@@ -259,8 +259,38 @@ def uninstall_universal_from(project_dir: Path, allowlist: list[str]) -> None:
     print(f"Uninstall Universal: AGENTS.md={s1}, .windsurfrules={s2}, copilot={s3}, clinerules_removed={cl}, skills_removed={n}")
 
 
+def install_cli_launcher(ao_home: Path, repo_dir: Path) -> Path:
+    """Create cross-platform `agentops` and `agentops.cmd` launchers under ~/.agent-ops-os/bin/."""
+    bin_dir = ao_home / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    cli_py = (repo_dir / "scripts" / "agentops.py").resolve()
+
+    sh_launcher = bin_dir / "agentops"
+    sh_body = (
+        "#!/usr/bin/env sh\n"
+        "if command -v python3 >/dev/null 2>&1; then\n"
+        f'  exec python3 "{cli_py.as_posix()}" "$@"\n'
+        "fi\n"
+        f'exec python "{cli_py.as_posix()}" "$@"\n'
+    )
+    sh_launcher.write_text(sh_body, encoding="utf-8", newline="\n")
+    try:
+        sh_launcher.chmod(0o755)
+    except OSError:
+        pass
+
+    cmd_launcher = bin_dir / "agentops.cmd"
+    cmd_body = f'@echo off\r\npython "{cli_py}" %*\r\n'
+    cmd_launcher.write_bytes(cmd_body.encode("utf-8"))
+    return bin_dir
+
+
+def remove_cli_launcher(ao_home: Path) -> bool:
+    return remove_dir(ao_home / "bin")
+
+
 def purge_home_data(home_dir: Path, ao_home: Path) -> None:
-    for rel in ("local-rules", "reports", "schedules"):
+    for rel in ("local-rules", "reports", "schedules", "bin"):
         if remove_dir(ao_home / rel):
             print(f"Purged {ao_home / rel}")
     for fn in ("profile.json", "miner-state.json"):
@@ -281,6 +311,7 @@ def main() -> int:
     parser.add_argument("--tool", required=True, choices=["antigravity", "claude", "codex", "cursor", "gemini", "universal", "all"])
     parser.add_argument("--scope", required=True, choices=["global", "project"])
     parser.add_argument("--adapters-dir", default="")
+    parser.add_argument("--repo-dir", default=str(ROOT), help="Path to AgentOps OS repo containing scripts/agentops.py.")
     parser.add_argument("--home-dir", default=str(Path.home()))
     parser.add_argument("--project-dir", default=".")
     parser.add_argument("--skill-names", default="", help="Comma-separated allowlist override for uninstall.")
@@ -289,6 +320,9 @@ def main() -> int:
 
     home_dir = Path(args.home_dir).expanduser().resolve()
     project_dir = Path(args.project_dir).resolve()
+    repo_dir = Path(args.repo_dir).expanduser().resolve()
+    ao_home_env = os.environ.get("AGENT_OPS_OS_HOME", "").strip()
+    ao_home = Path(ao_home_env).expanduser().resolve() if ao_home_env else (home_dir / ".agent-ops-os")
     adapters_dir = Path(args.adapters_dir).resolve() if args.adapters_dir else None
     targets = ["antigravity", "claude", "codex", "cursor", "gemini", "universal"] if args.tool == "all" else [args.tool]
 
@@ -297,14 +331,18 @@ def main() -> int:
             raise SystemExit("--adapters-dir is required for install")
         for t in targets:
             install_one(t, args.scope, adapters_dir, home_dir, project_dir)
+        if args.scope == "global":
+            bin_dir = install_cli_launcher(ao_home, repo_dir)
+            print(f"Installed agentops CLI launcher: {bin_dir}")
         return 0
 
     allowlist = [s.strip() for s in args.skill_names.split(",") if s.strip()] if args.skill_names else default_skill_names(adapters_dir)
     for t in targets:
         uninstall_one(t, args.scope, home_dir, project_dir, allowlist)
+    if args.tool == "all" and args.scope == "global":
+        if remove_cli_launcher(ao_home):
+            print(f"Removed agentops CLI launcher: {ao_home / 'bin'}")
     if args.purge_home:
-        ao_home_env = os.environ.get("AGENT_OPS_OS_HOME", "").strip()
-        ao_home = Path(ao_home_env).expanduser().resolve() if ao_home_env else (home_dir / ".agent-ops-os")
         purge_home_data(home_dir, ao_home)
     else:
         print("Preserved ~/.agent-ops-os/local-rules/ (personal-rules.md, evolution-local.md, profile.json). Pass --purge to remove them.")

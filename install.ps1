@@ -52,18 +52,19 @@ try {
   python (Join-Path $RepoDir "scripts\build_adapters.py") --lang $Lang --out (Join-Path $BuildTmp "adapters") --single-lang | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "build_adapters.py failed" }
 
-  python (Join-Path $RepoDir "scripts\install_helper.py") `
-    --action install `
-    --tool $Tool `
-    --scope $Scope `
-    --adapters-dir (Join-Path $BuildTmp "adapters") `
-    --home-dir $HomeDir `
-    --project-dir $ProjectDir
-  if ($LASTEXITCODE -ne 0) { throw "install_helper.py failed" }
-
   $prevHome = $env:AGENT_OPS_OS_HOME
   $env:AGENT_OPS_OS_HOME = $InstallRoot
   try {
+    python (Join-Path $RepoDir "scripts\install_helper.py") `
+      --action install `
+      --tool $Tool `
+      --scope $Scope `
+      --adapters-dir (Join-Path $BuildTmp "adapters") `
+      --repo-dir $RepoDir `
+      --home-dir $HomeDir `
+      --project-dir $ProjectDir
+    if ($LASTEXITCODE -ne 0) { throw "install_helper.py failed" }
+
     python (Join-Path $RepoDir "scripts\mine_evolution.py") --init-profile
     if ($LASTEXITCODE -ne 0) { throw "mine_evolution.py --init-profile failed" }
 
@@ -83,6 +84,11 @@ try {
   }
 
   Write-Host "Done. Existing user rules, profile.json, personal-rules.md, and evolution-local.md are untouched."
+  if ($Scope -eq "global") {
+    $BinDir = Join-Path $InstallRoot "bin"
+    Write-Host "CLI installed at: $BinDir\agentops.cmd"
+    Write-Host "Add to PATH (PowerShell): `$env:Path = '$BinDir;' + `$env:Path"
+  }
 } finally {
   if (Test-Path $BuildTmp) { Remove-Item -Recurse -Force $BuildTmp }
 }

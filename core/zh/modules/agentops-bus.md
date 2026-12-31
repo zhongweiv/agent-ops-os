@@ -10,7 +10,7 @@ description: >-
 
 用本地持久化状态机 `.local/bus/REQ-XX.json`（`OPEN -> AUDITED -> APPROVED -> DONE -> VERIFIED -> CLOSED` / `BLOCKED`）取代反复复制粘贴长提示词，并自动同步 `.local/control-tower.md`。
 
-优先直接运行技能自带的独立脚本 `./scripts/ticket_bus.py`（兜底 `~/.agent-ops-os/repo/scripts/ticket_bus.py`）。
+优先使用全局统一 `agentops` 命令（`~/.agent-ops-os/bin/agentops` 或 `agentops.cmd`）；无全局安装时可运行技能自带脚本 `./scripts/ticket_bus.py`。
 
 ## 一、三档自动传话策略
 
@@ -22,20 +22,20 @@ description: >-
 
 ```sh
 # 发起工单 + 同步看板 + 自动推送唤醒对方
-python ./scripts/ticket_bus.py send --project . --from coordinator --to dev \
+agentops send --project . --from coordinator --to dev \
   --title "修复重试退避" --mode commit-push --body "先核实时代码与调用方，补齐单测。"
 
 # 承接方审出隐患暂停回执
-python ./scripts/ticket_bus.py transition --project . --id REQ-02 --state AUDITED --note "发现调用方字段不匹配"
+agentops transition --project . --id REQ-02 --state AUDITED --note "发现调用方字段不匹配"
 
 # 承接方完工回执（自动推回发起方）
-python ./scripts/ticket_bus.py reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "已核验通过"
+agentops reply --project . --id REQ-02 --status DONE --sha abc1234 --tests "pytest 12/12" --summary "已核验通过"
 
 # 发起方复审通过后结项
-python ./scripts/ticket_bus.py close --project . --id REQ-02 --note "diff 与实测均通过"
+agentops close --project . --id REQ-02 --note "diff 与实测均通过"
 
 # 100% 确定性查未闭环/超期工单（告别翻聊天猜）
-python ./scripts/ticket_bus.py status --project . --open-only --stale-hours 24
+agentops status --project . --open-only --stale-hours 24
 ```
 
 无会话 ID 的纯手动场景仍遵守 [copyable-prompts-codeblock.md](./copyable-prompts-codeblock.md)。
