@@ -1222,11 +1222,17 @@ def detect_rule_conflicts(project_dir: Path) -> tuple[list[str], list[str]]:
     ag = project_dir / "AGENTS.md"
     if ag.exists():
         raw = ag.read_text(encoding="utf-8", errors="ignore")
-        sz = ag.stat().st_size
-        if sz >= 12_000:
-            bloat_issues.append(f"AGENTS.md is {sz}B (>= 12 KB); move long rules into .agentops/rules/")
+        raw_unmanaged = re.sub(
+            r"<!--\s*agent-ops-os:start\s*-->.*?<!--\s*agent-ops-os:end\s*-->",
+            "",
+            raw,
+            flags=re.S,
+        )
+        unmanaged_sz = len(raw_unmanaged.encode("utf-8"))
+        if unmanaged_sz >= 12_000:
+            bloat_issues.append(f"AGENTS.md unmanaged text is {unmanaged_sz}B (>= 12 KB); move long rules into .agentops/rules/")
         for marker in ("## 3. 12-Gate Delivery", "## 3. 12 关交付与双盲互审主轴"):
-            if marker in raw:
+            if marker in raw_unmanaged:
                 bloat_issues.append(f"AGENTS.md duplicates global OS section '{marker}'")
 
     zone_files: list[tuple[str, Path]] = []

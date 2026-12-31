@@ -3,6 +3,13 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.4] - 2027-01-01
+
+### Fixed
+- **False `[WARN]` in `agentops doctor` after managed-block installs**: Stripped `<!-- agent-ops-os:start --> ... <!-- agent-ops-os:end -->` managed blocks from `AGENTS.md` before checking unmanaged size and pasted global OS section headers inside `scripts/bootstrap_project.py` (`detect_rule_conflicts()`), so installing Codex/Cursor/Universal blocks no longer falsely triggers `no duplicated global OS`.
+- **Windows `agentops.cmd` exit-code propagation**: Replaced parenthesized `&& (...)` blocks inside `scripts/install_helper.py` with flat `goto` labels and explicit `exit /b %errorlevel%` so non-zero CLI exit codes propagate reliably on Windows `cmd.exe` and `pwsh`.
+- **3-OS CI E2E hardening (`.github/workflows/ci.yml`)**: Committed the scratch repo before asserting `agentops doctor` exits `0`, asserted non-zero exit propagation on `unknown-cmd`, and added explicit `$LASTEXITCODE` checks on Windows steps.
+
 ## [1.3.3] - 2027-01-01
 
 ### Added

@@ -61,16 +61,25 @@ jobs:
             sh "$GITHUB_WORKSPACE/install.sh" --tool all --lang zh --scope project --project "$PROJ_P" --source-repo "$GITHUB_WORKSPACE"
 
           CLI="$HOME_TMP/.agent-ops-os/bin/agentops"
-          HOME="$HOME_TMP" "$CLI" --version | grep -F "1.3.3"
+          HOME="$HOME_TMP" "$CLI" --version | grep -F "1.3.4"
+          if HOME="$HOME_TMP" "$CLI" unknown-cmd >/dev/null 2>&1; then
+            echo "Expected non-zero exit code for unknown-cmd" >&2
+            exit 1
+          fi
           HOME="$HOME_TMP" "$CLI" verify --tool all --scope global --home-dir "$HOME_TMP" --project "$PROJ_G"
           HOME="$HOME_TMP" "$CLI" verify --tool all --scope project --home-dir "$HOME_TMP" --project "$PROJ_P"
 
+          git init -q "$PROJ_G"
+          git -C "$PROJ_G" config user.name "ci-tester"
+          git -C "$PROJ_G" config user.email "ci-tester@example.com"
           HOME="$HOME_TMP" "$CLI" init --project "$PROJ_G" --lang en --offline --apply
           HOME="$HOME_TMP" "$CLI" send --project "$PROJ_G" --from coordinator --to dev \
             --title "Smoke test" --mode commit-push --body "Verify ticket bus" --no-push
           HOME="$HOME_TMP" "$CLI" reply --project "$PROJ_G" --id REQ-01 --status DONE --summary "done" --no-push
           HOME="$HOME_TMP" "$CLI" close --project "$PROJ_G" --id REQ-01
           HOME="$HOME_TMP" "$CLI" status --project "$PROJ_G" --open-only | grep -F "0 open"
+          git -C "$PROJ_G" add -A
+          git -C "$PROJ_G" commit -q -m "ci smoke init"
           HOME="$HOME_TMP" "$CLI" doctor --project "$PROJ_G" --offline
           HOME="$HOME_TMP" "$CLI" evolve --dry-run
 
@@ -117,12 +126,17 @@ jobs:
 
             $Cli = Join-Path $HomeTmp ".agent-ops-os\bin\agentops.cmd"
             $Ver = & $Cli --version
-            if ($LASTEXITCODE -ne 0 -or $Ver -notmatch "1\.3\.3") { throw "Unexpected version: $Ver" }
+            if ($LASTEXITCODE -ne 0 -or $Ver -notmatch "1\.3\.4") { throw "Unexpected version: $Ver" }
+            & $Cli unknown-cmd *> $null
+            if ($LASTEXITCODE -ne 2) { throw "Expected exit code 2 for unknown-cmd, got $LASTEXITCODE" }
             & $Cli verify --tool all --scope global --home-dir $HomeTmp --project $ProjG
             if ($LASTEXITCODE -ne 0) { throw "global verify failed" }
             & $Cli verify --tool all --scope project --home-dir $HomeTmp --project $ProjP
             if ($LASTEXITCODE -ne 0) { throw "project verify failed" }
 
+            git init -q $ProjG
+            git -C $ProjG config user.name "ci-tester"
+            git -C $ProjG config user.email "ci-tester@example.com"
             & $Cli init --project $ProjG --lang en --offline --apply
             if ($LASTEXITCODE -ne 0) { throw "init failed" }
             & $Cli send --project $ProjG --from coordinator --to dev --title "Smoke test" --mode commit-push --body "Verify ticket bus" --no-push
@@ -133,16 +147,20 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "close failed" }
             $St = (& $Cli status --project $ProjG --open-only) -join "`n"
             if ($LASTEXITCODE -ne 0 -or $St -notmatch "0 open") { throw "status failed: $St" }
+            git -C $ProjG add -A
+            git -C $ProjG commit -q -m "ci smoke init"
             & $Cli doctor --project $ProjG --offline
             if ($LASTEXITCODE -ne 0) { throw "doctor failed" }
             & $Cli evolve --dry-run
             if ($LASTEXITCODE -ne 0) { throw "evolve failed" }
 
             & "$env:GITHUB_WORKSPACE\install.ps1" -Action update -Tool all -Lang en -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG
+            if ($LASTEXITCODE -ne 0) { throw "update failed" }
             & $Cli verify --tool all --scope global --home-dir $HomeTmp --project $ProjG
             if ($LASTEXITCODE -ne 0) { throw "post-update verify failed" }
 
             & "$env:GITHUB_WORKSPACE\install.ps1" -Action uninstall -Tool all -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG
+            if ($LASTEXITCODE -ne 0) { throw "uninstall failed" }
             $ClaudeContent = Get-Content -Raw (Join-Path $HomeTmp ".claude\CLAUDE.md")
             if ($ClaudeContent -notmatch "Pre-existing User Claude Rule" -or $ClaudeContent -match "agent-ops-os:start") {
               throw "CLAUDE.md lossless uninstall check failed"

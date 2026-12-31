@@ -144,7 +144,7 @@ class TestAgentOpsCLI(unittest.TestCase):
     def test_version_and_help(self) -> None:
         p = run_py(SCRIPTS / "agentops.py", "--version")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("1.3.3", p.stdout)
+        self.assertIn("1.3.4", p.stdout)
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
@@ -474,7 +474,9 @@ class TestInstallAndUninstall(unittest.TestCase):
             launcher = ao_home / "bin" / ("agentops.cmd" if os.name == "nt" else "agentops")
             p_ver = subprocess.run([str(launcher), "--version"], capture_output=True, text=True, timeout=20)
             self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
-            self.assertIn("1.3.3", p_ver.stdout)
+            self.assertIn("1.3.4", p_ver.stdout)
+            p_bad = subprocess.run([str(launcher), "unknown-cmd"], capture_output=True, text=True, timeout=20)
+            self.assertEqual(p_bad.returncode, 2, f"expected exit 2, got {p_bad.returncode}: {p_bad.stdout}{p_bad.stderr}")
 
             # Seed personal overlay and confirm normal uninstall preserves it
             (ao_home / "local-rules").mkdir(parents=True, exist_ok=True)
@@ -591,7 +593,17 @@ class TestEvolutionAndScheduler(unittest.TestCase):
             subprocess.check_call(["git", "-C", str(proj), "config", "user.email", "tester@example.com"])
 
             cli = SCRIPTS / "agentops.py"
-            self.assertEqual(run_py(cli, "init", "--project", str(proj), "--lang", "en", "--apply").returncode, 0)
+            adapters = base / "adapters"
+            build_adapters.build_all(adapters, lang="en", include_zh_plugin=True)
+            self.assertEqual(
+                run_py(
+                    SCRIPTS / "install_helper.py", "--action", "install", "--tool", "universal",
+                    "--scope", "project", "--adapters-dir", str(adapters), "--repo-dir", str(ROOT),
+                    "--home-dir", str(base / "home"), "--project-dir", str(proj),
+                ).returncode,
+                0,
+            )
+            self.assertEqual(run_py(cli, "init", "--project", str(proj), "--lang", "en", "--offline", "--apply").returncode, 0)
             self.assertEqual(run_py(cli, "send", "--project", str(proj), "--from", "coordinator", "--to", "dev", "--title", "Add health endpoint", "--mode", "commit-push", "--body", "Include test.", "--no-push").returncode, 0)
             st = run_py(cli, "status", "--project", str(proj), "--open-only")
             self.assertEqual(st.returncode, 0)
@@ -600,6 +612,11 @@ class TestEvolutionAndScheduler(unittest.TestCase):
             self.assertEqual(run_py(cli, "close", "--project", str(proj), "--id", "REQ-01").returncode, 0)
             st2 = run_py(cli, "status", "--project", str(proj), "--open-only")
             self.assertIn("0 open", st2.stdout)
+            subprocess.check_call(["git", "-C", str(proj), "add", "-A"])
+            subprocess.check_call(["git", "-C", str(proj), "commit", "-q", "-m", "init"])
+            doc = run_py(cli, "doctor", "--project", str(proj), "--offline")
+            self.assertEqual(doc.returncode, 0, doc.stdout + doc.stderr)
+            self.assertNotIn("duplicates global OS", doc.stdout)
 
 
 if __name__ == "__main__":
