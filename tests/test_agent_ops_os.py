@@ -40,8 +40,20 @@ import setup_evolution  # noqa: E402
 import ticket_bus  # noqa: E402
 
 
+STRIP_LIVE_ENV_KEYS = (
+    "ANTIGRAVITY_LS_ADDRESS",
+    "ANTIGRAVITY_CSRF_TOKEN",
+    "ANTIGRAVITY_CONVERSATION_ID",
+    "ANTIGRAVITY_PROJECT_ID",
+    "ANTIGRAVITY_AGENTAPI_EXE",
+    "AGENT_OPS_OS_AGENTAPI",
+)
+
+
 def run_py(script: Path, *args: str, env: dict[str, str] | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     merged = os.environ.copy()
+    for k in STRIP_LIVE_ENV_KEYS:
+        merged.pop(k, None)
     if env:
         merged.update(env)
     return subprocess.run(
@@ -212,12 +224,12 @@ class TestBootstrapAndDoctor(unittest.TestCase):
                 "ANTIGRAVITY_CSRF_TOKEN": "tok-test",
                 "ANTIGRAVITY_CONVERSATION_ID": "conv-coord-1",
             }
-            p_dry = run_py(SCRIPTS / "bootstrap_project.py", "refactor", "--project", str(proj), "--lang", "en", env=env)
+            p_dry = run_py(SCRIPTS / "bootstrap_project.py", "refactor", "--project", str(proj), "--lang", "en", "--force-live", env=env)
             self.assertEqual(p_dry.returncode, 0, p_dry.stderr)
             self.assertIn("ARCHIVE_DUPLICATE", p_dry.stdout)
             self.assertFalse((proj / ".local" / "control-tower.md").exists())
 
-            p_apply = run_py(SCRIPTS / "bootstrap_project.py", "refactor", "--project", str(proj), "--lang", "en", "--apply", env=env)
+            p_apply = run_py(SCRIPTS / "bootstrap_project.py", "refactor", "--project", str(proj), "--lang", "en", "--force-live", "--apply", env=env)
             self.assertEqual(p_apply.returncode, 0, p_apply.stderr)
             self.assertIn("Keep my own rule intact.", (proj / "AGENTS.md").read_text(encoding="utf-8"))
             self.assertIn(".agentops/rules/project-rules.md", (proj / "AGENTS.md").read_text(encoding="utf-8"))
@@ -229,13 +241,37 @@ class TestBootstrapAndDoctor(unittest.TestCase):
             self.assertTrue(any((proj / ".local" / "bootstrap-prompts").glob("calibration-*.md")))
 
             # Spawn deduplicates existing dev and spawns debug cleanly
-            p_dup = run_py(SCRIPTS / "bootstrap_project.py", "spawn", "--project", str(proj), "--role", "dev", "--lang", "en", "--apply", env=env)
+            p_dup = run_py(SCRIPTS / "bootstrap_project.py", "spawn", "--project", str(proj), "--role", "dev", "--lang", "en", "--force-live", "--apply", env=env)
             self.assertEqual(p_dup.returncode, 2)
-            p_dbg = run_py(SCRIPTS / "bootstrap_project.py", "spawn", "--project", str(proj), "--role", "debug", "--lang", "en", "--apply", env=env)
+            p_dbg = run_py(SCRIPTS / "bootstrap_project.py", "spawn", "--project", str(proj), "--role", "debug", "--lang", "en", "--force-live", "--apply", env=env)
             self.assertEqual(p_dbg.returncode, 0, p_dbg.stderr)
 
             methods = [m for m, _ in srv.calls]
             self.assertNotIn("DeleteConversation", methods)
+
+    def test_temp_dir_blocks_live_conversation_service(self) -> None:
+        initial = [
+            {
+                "id": "conv-live-1",
+                "annotations": {"title": "【总控】全局调度与复审", "pinned": True, "archived": False},
+                "state": {"summary": "【总控】全局调度与复审", "updateTime": "2027-01-01T00:00:00Z"},
+            }
+        ]
+        with tempfile.TemporaryDirectory() as td, _FakeConversationServer(initial) as srv:
+            proj = Path(td) / "temp_demo"
+            proj.mkdir()
+            (proj / "package.json").write_text('{"dependencies":{"react":"19.0.0"}}', encoding="utf-8")
+            env = {
+                "ANTIGRAVITY_LS_ADDRESS": f"127.0.0.1:{srv.port}",
+                "ANTIGRAVITY_CSRF_TOKEN": "tok-test",
+                "ANTIGRAVITY_CONVERSATION_ID": "conv-live-1",
+            }
+            # Without --force-live, temp dir MUST stay offline and make zero RPC calls
+            p = run_py(SCRIPTS / "bootstrap_project.py", "init", "--project", str(proj), "--lang", "en", "--apply", env=env)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("temp directory guard", p.stdout)
+            self.assertEqual(len(srv.calls), 0)
+            self.assertEqual(srv.convs["conv-live-1"]["annotations"]["title"], "【总控】全局调度与复审")
 
     def test_doctor_catches_bloat_conflicts_and_tracked_local(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -338,6 +374,38 @@ class TestTicketBus(unittest.TestCase):
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "transition", "--project", str(proj), "--id", "REQ-A31", "--state", "APPROVED", "--note", "go", env=env).returncode, 0)
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "reply", "--project", str(proj), "--id", "REQ-A31", "--status", "DONE", "--sha", "abc1234", "--tests", "ok", "--summary", "done", env=env).returncode, 0)
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "close", "--project", str(proj), "--id", "REQ-A31", "--note", "verified").returncode, 0)
+
+            # Verify --body-file and ad-hoc reply without prior send (e.g. trial-response-ended-at-fix)
+            body_fp = Path(td) / "body.md"
+            body_fp.write_text("多行中文工单正文\n第二行：$100 & | % 测试", encoding="utf-8")
+            p_bf = run_py(
+                SCRIPTS / "ticket_bus.py", "send",
+                "--project", str(proj), "--id", "REQ-A32",
+                "--from", "coordinator", "--to", "dev",
+                "--title", "文件正文测试", "--mode", "plan-only",
+                "--body-file", str(body_fp), "--no-push",
+            )
+            self.assertEqual(p_bf.returncode, 0, p_bf.stderr)
+            self.assertIn("多行中文工单正文", (proj / ".local" / "bus" / "REQ-A32.json").read_text(encoding="utf-8"))
+            self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "close", "--project", str(proj), "--id", "REQ-A32").returncode, 0)
+
+            sum_fp = Path(td) / "sum.md"
+            sum_fp.write_text("已完成上线与回补验证", encoding="utf-8")
+            p_adhoc = run_py(
+                SCRIPTS / "ticket_bus.py", "reply",
+                "--project", str(proj), "--id", "trial-response-ended-at-fix",
+                "--from", "dev", "--to", "coordinator",
+                "--title", "体验台回补", "--status", "DONE",
+                "--sha", "def5678", "--tests", "go test -race",
+                "--summary-file", str(sum_fp), env=env,
+            )
+            self.assertEqual(p_adhoc.returncode, 0, p_adhoc.stderr)
+            self.assertIn("delivered", p_adhoc.stdout)
+            adhoc_data = json.loads((proj / ".local" / "bus" / "trial-response-ended-at-fix.json").read_text(encoding="utf-8"))
+            self.assertEqual(adhoc_data["from"], "coordinator")
+            self.assertEqual(adhoc_data["to"], "dev")
+            self.assertEqual(adhoc_data["from_conv_id"], "11111111-1111-1111-1111-111111111111")
+            self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "close", "--project", str(proj), "--id", "trial-response-ended-at-fix").returncode, 0)
 
             p_st = run_py(SCRIPTS / "ticket_bus.py", "status", "--project", str(proj), "--open-only")
             self.assertIn("0 open", p_st.stdout)

@@ -25,7 +25,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -498,19 +500,80 @@ def build_calibration_prompt(role: str, conv_title: str, lang: str, info: dict, 
     )
 
 
+def _is_under_temp_dir(path: Path) -> bool:
+    try:
+        target = os.path.normcase(str(path.resolve()))
+        tmp_root = os.path.normcase(str(Path(tempfile.gettempdir()).resolve()))
+        return os.path.commonpath([target, tmp_root]) == tmp_root
+    except (OSError, ValueError):
+        return False
+
+
+def _uri_to_local_path(uri: str) -> Path | None:
+    if not uri or not uri.startswith("file://"):
+        return None
+    parsed = urllib.parse.urlparse(uri)
+    raw_path = urllib.parse.unquote(parsed.path or "")
+    if os.name == "nt" and re.match(r"^/[A-Za-z]:", raw_path):
+        raw_path = raw_path[1:]
+    try:
+        return Path(raw_path).resolve()
+    except OSError:
+        return None
+
+
+def _paths_overlap(a: Path, b: Path) -> bool:
+    try:
+        na = os.path.normcase(str(a.resolve()))
+        nb = os.path.normcase(str(b.resolve()))
+        common = os.path.commonpath([na, nb])
+        return common == na or common == nb
+    except (OSError, ValueError):
+        return False
+
+
 class ConversationClient:
     """Minimal client for Antigravity ConversationService (never calls DeleteConversation)."""
 
-    def __init__(self) -> None:
+    def __init__(self, project_dir: Path | None = None, offline: bool = False, force_live: bool = False) -> None:
         self.address = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
         self.csrf = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
         self.current_conv_id = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
         self.project_id = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.guard_reason = ""
+        self._enabled = False
+
+        if offline:
+            self.guard_reason = "offline mode (--offline)"
+            return
+        if not (self.address and self.csrf):
+            self.guard_reason = "cross-IDE prompt-card mode"
+            return
+        if not force_live and project_dir is not None:
+            if _is_under_temp_dir(project_dir):
+                self.guard_reason = "temp directory guard (pass --force-live to override)"
+                return
+            if self.current_conv_id:
+                try:
+                    meta_resp = self._call("GetConversation", {"conversationId": self.current_conv_id})
+                    conv = meta_resp.get("conversation", meta_resp)
+                    meta = conv.get("metadata") or {}
+                    ws_uris = list(meta.get("workspaceUris") or [])
+                    for ws in meta.get("workspaces") or []:
+                        if isinstance(ws, dict) and ws.get("workspaceFolderAbsoluteUri"):
+                            ws_uris.append(ws["workspaceFolderAbsoluteUri"])
+                    ws_paths = [p for u in ws_uris if (p := _uri_to_local_path(str(u))) is not None]
+                    if ws_paths and not any(_paths_overlap(wp, project_dir) for wp in ws_paths):
+                        self.guard_reason = f"workspace mismatch guard (target={project_dir.name}, pass --force-live to override)"
+                        return
+                except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError):
+                    pass
+        self._enabled = True
 
     @property
     def available(self) -> bool:
-        return bool(self.address and self.csrf)
+        return self._enabled
 
     def _call(self, method: str, payload: dict) -> dict:
         if method == "DeleteConversation":
@@ -850,7 +913,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     dry_run = not args.apply
     info = inspect_workspace(project_dir, args.type)
     preset = resolve_preset(args.preset, info["app_type"])
-    client = ConversationClient()
+    client = ConversationClient(project_dir=project_dir, offline=args.offline, force_live=args.force_live)
 
     active_convs: list[dict] = []
     if client.available:
@@ -875,7 +938,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     dev_prompt = build_starter_prompt("dev", args.lang, info, preset)
 
     print(f"Mode: init ({'DRY-RUN' if dry_run else 'APPLY'}) | Project: {info['name']} | Type: {info['app_type']} | Preset: {preset} | {info['branch']} @ {info['head_sha']}")
-    print(f"ConversationService: {'connected' if client.available else 'offline (cross-IDE prompt-card mode)'}")
+    print(f"ConversationService: {'connected' if client.available else f'offline ({client.guard_reason})'}")
     print(f"  - .gitignore: {ensure_gitignore_local(project_dir, dry_run)}")
     print(f"  - .agentops/rules/project-rules.md: {ensure_project_rules(project_dir, info, dry_run)}")
     print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, preset, dry_run)}")
@@ -997,7 +1060,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
     dry_run = not args.apply
     info = inspect_workspace(project_dir, args.type)
     preset = resolve_preset(args.preset, info["app_type"])
-    client = ConversationClient()
+    client = ConversationClient(project_dir=project_dir, offline=args.offline, force_live=args.force_live)
 
     convs: list[dict] = []
     if client.available:
@@ -1114,7 +1177,7 @@ def cmd_spawn(args: argparse.Namespace) -> int:
     model = args.model or ROLES[role]["model"]
     pinned = ROLES[role]["pinned"]
     prompt = build_starter_prompt(role, args.lang, info, preset, args.feature_name)
-    client = ConversationClient()
+    client = ConversationClient(project_dir=project_dir, offline=args.offline, force_live=args.force_live)
 
     if client.available:
         try:
@@ -1258,7 +1321,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     bdir = project_dir / ".local" / "bus"
     open_tickets = 0
     if bdir.exists():
-        for fp in bdir.glob("REQ-*.json"):
+        for fp in bdir.glob("*.json"):
             try:
                 t = json.loads(fp.read_text(encoding="utf-8"))
                 if t.get("state") != "CLOSED":
@@ -1276,7 +1339,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     else:
         checks.append(("git repository", False, "not a git repository yet"))
 
-    client = ConversationClient()
+    client = ConversationClient(project_dir=project_dir, offline=args.offline, force_live=args.force_live)
     if client.available:
         try:
             convs = client.list_conversations()
@@ -1312,6 +1375,8 @@ def main() -> int:
         ("--project", {"default": ".", "help": "Project root directory."}),
         ("--type", {"choices": ["auto", "web", "mobile", "desktop", "game", "backend", "cli"], "default": "auto"}),
         ("--preset", {"choices": ["auto", "minimal", "engineering", "full-ops"], "default": "auto"}),
+        ("--offline", {"action": "store_true", "help": "Never connect to Antigravity ConversationService."}),
+        ("--force-live", {"action": "store_true", "help": "Allow live ConversationService even for temp/external dirs."}),
     ]
 
     p_init = sub.add_parser("init", help="Bootstrap a new project: Coordinator first, Dev second.")
@@ -1341,6 +1406,8 @@ def main() -> int:
     p_doc = sub.add_parser("doctor", help="Run 1-second health check across governance files, tickets, git, and tracks.")
     p_doc.add_argument("--project", default=".")
     p_doc.add_argument("--type", choices=["auto", "web", "mobile", "desktop", "game", "backend", "cli"], default="auto")
+    p_doc.add_argument("--offline", action="store_true", help="Never connect to Antigravity ConversationService.")
+    p_doc.add_argument("--force-live", action="store_true", help="Allow live ConversationService even for temp/external dirs.")
 
     args = parser.parse_args()
     if args.command == "init":

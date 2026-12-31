@@ -52,7 +52,7 @@ ROLE_TAGS = {
 }
 
 CONV_LINK_RE = re.compile(r"conversation://([A-Za-z0-9-]+)")
-REQ_ID_RE = re.compile(r"^REQ-[A-Z0-9-]+$", re.I)
+REQ_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 NUMERIC_REQ_RE = re.compile(r"^REQ-(\d+)$", re.I)
 
 
@@ -113,15 +113,39 @@ def next_req_id(bdir: Path) -> str:
 
 
 def validate_req_id(req_id: str) -> str:
-    clean = req_id.strip().upper()
-    if not REQ_ID_RE.match(clean):
-        raise SystemExit(f"Invalid ticket ID '{req_id}': expected REQ-<alphanumeric/hyphen> (e.g. REQ-01, REQ-A31).")
+    clean = req_id.strip()
+    if not clean or ".." in clean or not REQ_ID_RE.match(clean):
+        raise SystemExit(
+            f"Invalid ticket ID '{req_id}': expected safe slug (letters, digits, '.', '_', '-', max 64 chars, no '..')."
+        )
+    if clean.upper().startswith("REQ-"):
+        return clean.upper()
     return clean
 
 
+def _read_text_arg(value: str, file_path: str, label: str) -> str:
+    if file_path:
+        p = Path(file_path)
+        if not p.is_file():
+            raise SystemExit(f"{label} file not found: {p}")
+        text = p.read_text(encoding="utf-8").strip()
+    elif value == "-":
+        text = sys.stdin.read().strip()
+    else:
+        text = (value or "").strip()
+    if not text:
+        raise SystemExit(f"{label} cannot be empty (pass --{label} or --{label}-file).")
+    return text
+
+
 def ticket_path(project_dir: Path, req_id: str) -> Path:
-    clean = req_id.strip().upper()
-    return bus_dir(project_dir) / f"{clean}.json"
+    clean = validate_req_id(req_id)
+    fp = bus_dir(project_dir) / f"{clean}.json"
+    if not fp.exists():
+        alt = bus_dir(project_dir) / f"{clean.upper()}.json"
+        if alt.exists():
+            return alt
+    return fp
 
 
 def load_ticket(project_dir: Path, req_id: str) -> dict:
@@ -343,6 +367,7 @@ def cmd_send(args: argparse.Namespace) -> int:
         to_cid = args.to.strip()
 
     req_id = validate_req_id(args.id) if args.id else next_req_id(bus_dir(project_dir))
+    body_text = _read_text_arg(args.body, args.body_file, "body")
     ts = now_iso()
     ticket = {
         "schema_version": 1,
@@ -356,7 +381,7 @@ def cmd_send(args: argparse.Namespace) -> int:
         "state": "OPEN",
         "created_at": ts,
         "updated_at": ts,
-        "body": args.body.strip(),
+        "body": body_text,
         "last_note": args.title.strip(),
         "receipt": None,
         "history": [{"at": ts, "state": "OPEN", "actor": args.sender.strip(), "note": f"Created ({args.mode})"}],
@@ -413,20 +438,60 @@ def cmd_transition(args: argparse.Namespace) -> int:
 
 def cmd_reply(args: argparse.Namespace) -> int:
     project_dir = Path(args.project).resolve()
-    ticket = load_ticket(project_dir, args.id)
-    target_state = args.status.strip().upper()
+    if not project_dir.is_dir():
+        raise SystemExit(f"Project directory does not exist: {project_dir}")
+
+    summary_text = _read_text_arg(args.summary, args.summary_file, "summary")
+    clean_id = validate_req_id(args.id)
+    fp = ticket_path(project_dir, clean_id)
     ts = now_iso()
+    if fp.exists():
+        ticket = json.loads(fp.read_text(encoding="utf-8"))
+        if args.to_id and not ticket.get("from_conv_id"):
+            ticket["from_conv_id"] = args.to_id.strip()
+        if args.from_id and not ticket.get("to_conv_id"):
+            ticket["to_conv_id"] = args.from_id.strip()
+    else:
+        if not (args.to.strip() or args.to_id.strip()):
+            raise SystemExit(f"Ticket not found: {fp}. Pass --to <role> (and optional --from <role>) to send an ad-hoc receipt.")
+        roster = parse_roster_ids(control_tower_path(project_dir))
+        replier_label = args.sender.strip() or "dev"
+        recipient_label = args.to.strip() or "coordinator"
+        replier_cid = args.from_id.strip() or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip() or roster.get(normalize_role(replier_label), "")
+        recipient_cid = args.to_id.strip() or roster.get(normalize_role(recipient_label), "")
+        if not recipient_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", recipient_label, re.I):
+            recipient_cid = recipient_label
+        # In ticket schema, `from` is the requester receiving the receipt and `to` is the replier.
+        ticket = {
+            "schema_version": 1,
+            "id": clean_id,
+            "title": (args.title.strip() or clean_id),
+            "from": recipient_label,
+            "to": replier_label,
+            "from_conv_id": recipient_cid,
+            "to_conv_id": replier_cid,
+            "mode": args.mode,
+            "state": "OPEN",
+            "created_at": ts,
+            "updated_at": ts,
+            "body": "(ad-hoc receipt created directly via reply)",
+            "last_note": summary_text,
+            "receipt": None,
+            "history": [{"at": ts, "state": "OPEN", "actor": replier_label, "note": "Ad-hoc receipt opened"}],
+        }
+
+    target_state = args.status.strip().upper()
     ticket["state"] = target_state
     ticket["updated_at"] = ts
-    ticket["last_note"] = args.summary.strip()
+    ticket["last_note"] = summary_text
     ticket["receipt"] = {
         "at": ts,
         "status": target_state,
         "sha": args.sha.strip(),
         "tests": args.tests.strip(),
-        "summary": args.summary.strip(),
+        "summary": summary_text,
     }
-    ticket.setdefault("history", []).append({"at": ts, "state": target_state, "actor": ticket["to"], "note": args.summary.strip()})
+    ticket.setdefault("history", []).append({"at": ts, "state": target_state, "actor": ticket["to"], "note": summary_text})
     save_ticket(project_dir, ticket)
     sync_control_tower_row(project_dir, ticket)
 
@@ -460,7 +525,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         print("No tickets found (.local/bus/ does not exist).")
         return 0
 
-    files = sorted(bdir.glob("REQ-*.json"))
+    files = sorted(bdir.glob("*.json"))
     now_dt = datetime.datetime.now().astimezone()
     rows: list[tuple[str, str, str, str, str, str, bool]] = []
     for fp in files:
@@ -513,7 +578,8 @@ def main() -> int:
     p_send.add_argument("--to-id", default="", help="Optional explicit recipient conversation ID.")
     p_send.add_argument("--title", required=True, help="Concise ticket title.")
     p_send.add_argument("--mode", choices=["plan-only", "commit-push", "deploy", "read-only"], default="plan-only")
-    p_send.add_argument("--body", required=True, help="Ticket details and acceptance criteria.")
+    p_send.add_argument("--body", default="", help="Ticket details and acceptance criteria (or '-' for stdin).")
+    p_send.add_argument("--body-file", default="", help="Read UTF-8 ticket body from file path.")
     p_send.add_argument("--no-push", action="store_true", help="Write local state only; skip agentapi send-message.")
 
     p_tr = sub.add_parser("transition", help="Advance ticket state (AUDITED / APPROVED / VERIFIED / BLOCKED).")
@@ -526,11 +592,18 @@ def main() -> int:
 
     p_rep = sub.add_parser("reply", help="Submit DONE/BLOCKED return receipt and notify requester.")
     p_rep.add_argument("--project", default=".", help="Project root directory.")
-    p_rep.add_argument("--id", required=True, help="Ticket ID.")
+    p_rep.add_argument("--id", required=True, help="Ticket ID (or safe slug for ad-hoc receipts).")
+    p_rep.add_argument("--from", dest="sender", default="", help="Replier role (required only if creating an ad-hoc receipt).")
+    p_rep.add_argument("--to", default="", help="Recipient role/label receiving this receipt (enables ad-hoc receipt without prior send).")
+    p_rep.add_argument("--from-id", default="", help="Optional explicit replier conversation ID.")
+    p_rep.add_argument("--to-id", default="", help="Optional explicit recipient conversation ID.")
+    p_rep.add_argument("--title", default="", help="Optional title when creating an ad-hoc receipt.")
+    p_rep.add_argument("--mode", choices=["plan-only", "commit-push", "deploy", "read-only"], default="commit-push")
     p_rep.add_argument("--status", choices=["DONE", "BLOCKED"], required=True)
     p_rep.add_argument("--sha", default="", help="Commit SHA if applicable.")
     p_rep.add_argument("--tests", default="", help="Verification tests run.")
-    p_rep.add_argument("--summary", required=True, help="Evidence-backed receipt summary.")
+    p_rep.add_argument("--summary", default="", help="Evidence-backed receipt summary (or '-' for stdin).")
+    p_rep.add_argument("--summary-file", default="", help="Read UTF-8 receipt summary from file path.")
     p_rep.add_argument("--no-push", action="store_true", help="Skip agentapi notification.")
 
     p_cl = sub.add_parser("close", help="Mark ticket CLOSED after independent verification.")
