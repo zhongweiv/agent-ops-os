@@ -76,7 +76,10 @@ def build_antigravity(
     out_dir: Path | None,
     reuse_conversation: bool = True,
 ) -> tuple[Path, str, str]:
-    cron = f"CRON_TZ={tz} 0 {hour} * * {DAY_TO_CRON[day]}"
+    cron_dow = "*" if day == "daily" else DAY_TO_CRON[day]
+    cron = f"CRON_TZ={tz} 0 {hour} * * {cron_dow}"
+    cadence_en = "Every day" if day == "daily" else f"Every {day.upper()}"
+    cadence_zh = "每天" if day == "daily" else f"每周 {day.upper()}"
     base_dir = out_dir if out_dir else (Path.home() / ".gemini" / "config" / "sidecars")
     target = base_dir / "personal-agent-ops-evolution" / "sidecar.json"
     miner_posix = MINER_SCRIPT.as_posix()
@@ -97,11 +100,11 @@ def build_antigravity(
         "builtin": "schedule",
         "args": args_list,
         "restart_policy": "always",
-        "display_name": "Personal AgentOps OS Evolution" if lang == "en" else "个人 AgentOps OS 每周进化",
+        "display_name": "Personal AgentOps OS Evolution" if lang == "en" else "个人 AgentOps OS 自主进化",
         "description": (
-            f"Every {day.upper()} at {hour:02d}:00 ({tz}), mines your local logs and drafts personal rule updates under {hp}/local-rules/."
+            f"{cadence_en} at {hour:02d}:00 ({tz}), mines your local logs and drafts personal rule updates under {hp}/local-rules/."
             if lang == "en"
-            else f"每周 {day.upper()} {hour:02d}:00 ({tz}) 增量扫描本机日志，并将脱敏个人习惯草稿沉淀至 {hp}/local-rules/。"
+            else f"{cadence_zh} {hour:02d}:00 ({tz}) 增量扫描本机日志，并将脱敏个人习惯草稿沉淀至 {hp}/local-rules/。"
         ),
         "agent_permissions": {
             "access_grants": [
@@ -132,8 +135,9 @@ def build_windows_task(day: str, hour: int, home_dir: Path, out_dir: Path | None
         f"python '{MINER_SCRIPT}'\n"
     )
     start_time = f"{hour:02d}:00"
+    sched_part = "/SC DAILY" if day == "daily" else f"/SC WEEKLY /D {DAY_TO_SCHTASKS[day]}"
     cmd = (
-        f'schtasks /Create /F /SC WEEKLY /D {DAY_TO_SCHTASKS[day]} '
+        f'schtasks /Create /F {sched_part} '
         f'/TN "AgentOpsOS-PersonalEvolution" '
         f'/TR "pwsh -NoProfile -ExecutionPolicy Bypass -File \\"{target}\\"" '
         f"/ST {start_time}"
@@ -144,7 +148,7 @@ def build_windows_task(day: str, hour: int, home_dir: Path, out_dir: Path | None
 def build_macos_launchd(day: str, hour: int, home_dir: Path, out_dir: Path | None) -> tuple[Path, str, str]:
     base_dir = out_dir if out_dir else (Path.home() / "Library" / "LaunchAgents")
     target = base_dir / "io.agentopsos.personal-evolution.plist"
-    weekday = int(DAY_TO_CRON[day])
+    weekday_xml = "" if day == "daily" else f"    <key>Weekday</key>\n    <integer>{int(DAY_TO_CRON[day])}</integer>\n"
     log_dir = home_dir / "reports"
     plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -165,9 +169,7 @@ def build_macos_launchd(day: str, hour: int, home_dir: Path, out_dir: Path | Non
   </dict>
   <key>StartCalendarInterval</key>
   <dict>
-    <key>Weekday</key>
-    <integer>{weekday}</integer>
-    <key>Hour</key>
+{weekday_xml}    <key>Hour</key>
     <integer>{hour}</integer>
     <key>Minute</key>
     <integer>0</integer>
@@ -187,9 +189,10 @@ def build_macos_launchd(day: str, hour: int, home_dir: Path, out_dir: Path | Non
 def build_linux_cron(tz: str, day: str, hour: int, home_dir: Path, out_dir: Path | None) -> tuple[Path, str, str]:
     base_dir = out_dir if out_dir else (home_dir / "schedules")
     target = base_dir / "personal-evolution.cron"
+    cron_dow = "*" if day == "daily" else DAY_TO_CRON[day]
     cron_line = (
         f"CRON_TZ={tz}\n"
-        f"0 {hour} * * {DAY_TO_CRON[day]} AGENT_OPS_OS_HOME=\"{home_dir}\" python3 \"{MINER_SCRIPT}\" >> \"{home_dir}/reports/cron.log\" 2>&1\n"
+        f"0 {hour} * * {cron_dow} AGENT_OPS_OS_HOME=\"{home_dir}\" python3 \"{MINER_SCRIPT}\" >> \"{home_dir}/reports/cron.log\" 2>&1\n"
     )
     note = f"Install into your user crontab:\n  (crontab -l 2>/dev/null | grep -v 'mine_evolution.py'; cat \"{target}\") | crontab -"
     return target, cron_line, note
@@ -200,14 +203,12 @@ def apply_schedule(client: str, target: Path, day: str, hour: int) -> int:
         print("[info] Antigravity automations must be enabled manually inside the Automations dashboard.")
         return 0
     if client == "windows-task":
+        sched_args = ["/SC", "DAILY"] if day == "daily" else ["/SC", "WEEKLY", "/D", DAY_TO_SCHTASKS[day]]
         cmd = [
             "schtasks",
             "/Create",
             "/F",
-            "/SC",
-            "WEEKLY",
-            "/D",
-            DAY_TO_SCHTASKS[day],
+            *sched_args,
             "/TN",
             "AgentOpsOS-PersonalEvolution",
             "/TR",
@@ -241,7 +242,7 @@ def main() -> int:
     )
     parser.add_argument("--lang", choices=["en", "zh"], default="en", help="Prompt language.")
     parser.add_argument("--tz", default="UTC", help="IANA timezone (e.g. Asia/Shanghai, America/New_York).")
-    parser.add_argument("--day", choices=list(DAY_TO_CRON.keys()), default="sun", help="Weekly run day.")
+    parser.add_argument("--day", choices=["daily", *DAY_TO_CRON.keys()], default="sun", help="Schedule cadence: weekly day (default: sun) or daily.")
     parser.add_argument("--hour", type=int, default=22, help="Hour of day (0-23).")
     parser.add_argument("--out-dir", default="", help="Optional override directory for generated schedule file.")
     parser.add_argument("--dry-run", action="store_true", help="Print target path and generated file without writing.")

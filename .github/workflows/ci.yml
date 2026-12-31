@@ -14,10 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -27,5 +29,132 @@ jobs:
       - name: Run validation gates and adapter drift check
         run: python scripts/validate.py --check-adapters --skip-git-author
 
-      - name: Run cross-platform unit and end-to-end tests
+      - name: Run cross-platform unit and 9-client contract tests
         run: python -m unittest discover -s tests -v
+
+      - name: Real install.sh E2E smoke (Ubuntu & macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP_BASE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_BASE"' EXIT
+
+          HOME_TMP="$TMP_BASE/home"
+          PROJ_G="$TMP_BASE/proj-global"
+          PROJ_P="$TMP_BASE/proj-local"
+          MIRROR="$TMP_BASE/mirror.git"
+          mkdir -p "$HOME_TMP/.claude" "$PROJ_G/.cursor/rules" "$PROJ_P"
+
+          git init --bare -b main "$MIRROR"
+          git -C "$GITHUB_WORKSPACE" push "$MIRROR" HEAD:refs/heads/main
+
+          printf '# Pre-existing User Claude Rule\n' > "$HOME_TMP/.claude/CLAUDE.md"
+          printf -- '---\ndescription: team\nalwaysApply: true\n---\n# Keep\n' > "$PROJ_G/.cursor/rules/custom-team.mdc"
+          printf '{"dependencies":{"react":"19.0.0"}}\n' > "$PROJ_G/package.json"
+          printf '{"dependencies":{"react":"19.0.0"}}\n' > "$PROJ_P/package.json"
+
+          HOME="$HOME_TMP" AGENT_OPS_OS_REPO="file://$MIRROR" \
+            sh "$GITHUB_WORKSPACE/install.sh" --tool all --lang en --scope global --project "$PROJ_G"
+
+          HOME="$HOME_TMP" \
+            sh "$GITHUB_WORKSPACE/install.sh" --tool all --lang zh --scope project --project "$PROJ_P" --source-repo "$GITHUB_WORKSPACE"
+
+          CLI="$HOME_TMP/.agent-ops-os/bin/agentops"
+          HOME="$HOME_TMP" "$CLI" --version | grep -F "1.3.3"
+          HOME="$HOME_TMP" "$CLI" verify --tool all --scope global --home-dir "$HOME_TMP" --project "$PROJ_G"
+          HOME="$HOME_TMP" "$CLI" verify --tool all --scope project --home-dir "$HOME_TMP" --project "$PROJ_P"
+
+          HOME="$HOME_TMP" "$CLI" init --project "$PROJ_G" --lang en --offline --apply
+          HOME="$HOME_TMP" "$CLI" send --project "$PROJ_G" --from coordinator --to dev \
+            --title "Smoke test" --mode commit-push --body "Verify ticket bus" --no-push
+          HOME="$HOME_TMP" "$CLI" reply --project "$PROJ_G" --id REQ-01 --status DONE --summary "done" --no-push
+          HOME="$HOME_TMP" "$CLI" close --project "$PROJ_G" --id REQ-01
+          HOME="$HOME_TMP" "$CLI" status --project "$PROJ_G" --open-only | grep -F "0 open"
+          HOME="$HOME_TMP" "$CLI" doctor --project "$PROJ_G" --offline
+          HOME="$HOME_TMP" "$CLI" evolve --dry-run
+
+          HOME="$HOME_TMP" AGENT_OPS_OS_REPO="file://$MIRROR" \
+            sh "$GITHUB_WORKSPACE/install.sh" update --tool all --lang en --scope global --project "$PROJ_G"
+          HOME="$HOME_TMP" "$CLI" verify --tool all --scope global --home-dir "$HOME_TMP" --project "$PROJ_G"
+
+          HOME="$HOME_TMP" sh "$GITHUB_WORKSPACE/install.sh" uninstall --tool all --scope global --project "$PROJ_G"
+          grep -F "Pre-existing User Claude Rule" "$HOME_TMP/.claude/CLAUDE.md"
+          ! grep -F "agent-ops-os:start" "$HOME_TMP/.claude/CLAUDE.md"
+          test -f "$PROJ_G/.cursor/rules/custom-team.mdc"
+          test ! -e "$PROJ_G/.cursor/rules/agentops-00-core-os.mdc"
+
+          HOME="$HOME_TMP" sh "$GITHUB_WORKSPACE/install.sh" uninstall --tool all --scope global --project "$PROJ_G" --purge
+          test ! -d "$HOME_TMP/.agent-ops-os/local-rules"
+
+      - name: Real install.ps1 E2E smoke (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $TmpBase = Join-Path ([System.IO.Path]::GetTempPath()) ("ao-ci-" + [System.Guid]::NewGuid().ToString("N"))
+          $HomeTmp = Join-Path $TmpBase "home"
+          $ProjG = Join-Path $TmpBase "proj-global"
+          $ProjP = Join-Path $TmpBase "proj-local"
+          $Mirror = Join-Path $TmpBase "mirror.git"
+          $PrevRepo = $env:AGENT_OPS_OS_REPO
+          $PrevAoHome = $env:AGENT_OPS_OS_HOME
+          $PrevHome = $env:USERPROFILE
+          try {
+            New-Item -ItemType Directory -Force -Path (Join-Path $HomeTmp ".claude"), (Join-Path $ProjG ".cursor\rules"), $ProjP | Out-Null
+            git init --bare -b main $Mirror | Out-Null
+            git -C $env:GITHUB_WORKSPACE push $Mirror HEAD:refs/heads/main | Out-Null
+
+            Set-Content -Path (Join-Path $HomeTmp ".claude\CLAUDE.md") -Value "# Pre-existing User Claude Rule" -Encoding UTF8
+            Set-Content -Path (Join-Path $ProjG ".cursor\rules\custom-team.mdc") -Value "---`ndescription: team`nalwaysApply: true`n---`n# Keep" -Encoding UTF8
+            Set-Content -Path (Join-Path $ProjG "package.json") -Value '{"dependencies":{"react":"19.0.0"}}' -Encoding UTF8
+            Set-Content -Path (Join-Path $ProjP "package.json") -Value '{"dependencies":{"react":"19.0.0"}}' -Encoding UTF8
+
+            $env:AGENT_OPS_OS_REPO = $Mirror
+            $env:AGENT_OPS_OS_HOME = Join-Path $HomeTmp ".agent-ops-os"
+            & "$env:GITHUB_WORKSPACE\install.ps1" -Tool all -Lang en -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG
+            & "$env:GITHUB_WORKSPACE\install.ps1" -Tool all -Lang zh -Scope project -HomeDir $HomeTmp -ProjectDir $ProjP -SourceRepo $env:GITHUB_WORKSPACE
+
+            $Cli = Join-Path $HomeTmp ".agent-ops-os\bin\agentops.cmd"
+            $Ver = & $Cli --version
+            if ($LASTEXITCODE -ne 0 -or $Ver -notmatch "1\.3\.3") { throw "Unexpected version: $Ver" }
+            & $Cli verify --tool all --scope global --home-dir $HomeTmp --project $ProjG
+            if ($LASTEXITCODE -ne 0) { throw "global verify failed" }
+            & $Cli verify --tool all --scope project --home-dir $HomeTmp --project $ProjP
+            if ($LASTEXITCODE -ne 0) { throw "project verify failed" }
+
+            & $Cli init --project $ProjG --lang en --offline --apply
+            if ($LASTEXITCODE -ne 0) { throw "init failed" }
+            & $Cli send --project $ProjG --from coordinator --to dev --title "Smoke test" --mode commit-push --body "Verify ticket bus" --no-push
+            if ($LASTEXITCODE -ne 0) { throw "send failed" }
+            & $Cli reply --project $ProjG --id REQ-01 --status DONE --summary "done" --no-push
+            if ($LASTEXITCODE -ne 0) { throw "reply failed" }
+            & $Cli close --project $ProjG --id REQ-01
+            if ($LASTEXITCODE -ne 0) { throw "close failed" }
+            $St = (& $Cli status --project $ProjG --open-only) -join "`n"
+            if ($LASTEXITCODE -ne 0 -or $St -notmatch "0 open") { throw "status failed: $St" }
+            & $Cli doctor --project $ProjG --offline
+            if ($LASTEXITCODE -ne 0) { throw "doctor failed" }
+            & $Cli evolve --dry-run
+            if ($LASTEXITCODE -ne 0) { throw "evolve failed" }
+
+            & "$env:GITHUB_WORKSPACE\install.ps1" -Action update -Tool all -Lang en -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG
+            & $Cli verify --tool all --scope global --home-dir $HomeTmp --project $ProjG
+            if ($LASTEXITCODE -ne 0) { throw "post-update verify failed" }
+
+            & "$env:GITHUB_WORKSPACE\install.ps1" -Action uninstall -Tool all -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG
+            $ClaudeContent = Get-Content -Raw (Join-Path $HomeTmp ".claude\CLAUDE.md")
+            if ($ClaudeContent -notmatch "Pre-existing User Claude Rule" -or $ClaudeContent -match "agent-ops-os:start") {
+              throw "CLAUDE.md lossless uninstall check failed"
+            }
+            if (-not (Test-Path (Join-Path $ProjG ".cursor\rules\custom-team.mdc"))) { throw "custom-team.mdc lost" }
+            if (Test-Path (Join-Path $ProjG ".cursor\rules\agentops-00-core-os.mdc")) { throw "agentops mdc remained" }
+
+            & "$env:GITHUB_WORKSPACE\install.ps1" -Action uninstall -Tool all -Scope global -HomeDir $HomeTmp -ProjectDir $ProjG -Purge
+            if (Test-Path (Join-Path $HomeTmp ".agent-ops-os\local-rules")) { throw "local-rules not purged" }
+          } finally {
+            $env:AGENT_OPS_OS_REPO = $PrevRepo
+            $env:AGENT_OPS_OS_HOME = $PrevAoHome
+            $env:USERPROFILE = $PrevHome
+            if (Test-Path $TmpBase) { Remove-Item -Recurse -Force $TmpBase }
+          }

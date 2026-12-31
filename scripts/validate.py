@@ -206,6 +206,7 @@ def gate_assets() -> list[str]:
         (ROOT / "docs" / "guide" / "tips.md", ROOT / "docs" / "zh" / "guide" / "tips.md"),
         (ROOT / "docs" / "reference" / "cli.md", ROOT / "docs" / "zh" / "reference" / "cli.md"),
         (ROOT / "docs" / "reference" / "architecture.md", ROOT / "docs" / "zh" / "reference" / "architecture.md"),
+        (ROOT / "docs" / "reference" / "testing.md", ROOT / "docs" / "zh" / "reference" / "testing.md"),
     ]:
         for dp in doc_pair:
             if not dp.exists():
@@ -364,6 +365,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate AgentOps OS repository.")
     parser.add_argument("--check-adapters", action="store_true", help="Fail if adapters/ differs from fresh compile.")
     parser.add_argument("--skip-git-author", action="store_true", help="Skip local git config check (e.g. in CI).")
+    parser.add_argument("--run-tests", action="store_true", help="Also run unittest discovery under tests/ after all gates pass.")
     args = parser.parse_args()
 
     files = iter_repo_text_files()
@@ -396,6 +398,11 @@ def main() -> int:
         return 1
 
     print(f"\nALL GATES PASSED across {len(files)} files.")
+    if args.run_tests:
+        print("\nRunning unittest suite...")
+        rc = subprocess.call([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-v"])
+        if rc != 0:
+            return rc
     return 0
 
 

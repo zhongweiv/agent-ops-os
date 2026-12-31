@@ -20,7 +20,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$RepoUrl = "https://github.com/zhongweiv/agent-ops-os.git"
+$RepoUrl = if ($env:AGENT_OPS_OS_REPO) { $env:AGENT_OPS_OS_REPO } else { "https://github.com/zhongweiv/agent-ops-os.git" }
 $InstallRoot = if ($env:AGENT_OPS_OS_HOME) { $env:AGENT_OPS_OS_HOME } else { Join-Path $HomeDir ".agent-ops-os" }
 $RepoDir = if ($SourceRepo) { (Resolve-Path $SourceRepo).Path } else { Join-Path $InstallRoot "repo" }
 

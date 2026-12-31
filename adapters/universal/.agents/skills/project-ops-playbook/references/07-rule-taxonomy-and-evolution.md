@@ -6,7 +6,7 @@ Solves the four long-term failure modes of growing agent rule sets: rule sprawl,
 
 | Layer | Location | Loading Mode | What Belongs Here | Hard Cap |
 | --- | --- | --- | --- | --- |
-| **Layer A - Core OS** | [core-os.md](../../../AGENTS.md) | `always_on` (every turn) | Universal 1-2 sentence axioms needed across nearly every task | **Total `always_on` strictly `< 16 KB`** (compiled single file `< 12 KB`, zero eviction) |
+| **Layer A - Core OS** | [core-os.md](../../../../AGENTS.md) | `always_on` (every turn) | Universal 1-2 sentence axioms needed across nearly every task | **Total `always_on` strictly `< 16 KB`** (compiled single file `< 12 KB`, zero eviction) |
 | **Layer B - Playbook** | [playbook/SKILL.md](../SKILL.md) | Progressive on-demand | Cross-project workflows, 12-gate checklists, architecture/UI/ops/growth guides, anonymized log | No private project IPs, domains, emails, table names, or prices |
 | **Layer C - Focused Module** | `core/en/modules/<single-topic>.md` | Conditional (`model_decision` + crisp `description`) | Deep single-topic guides (audit, deploy, paid tests, SEO, mobile, visuals, browser) | **1 topic = 1 file**; merge into existing files instead of adding duplicates |
 | **Layer D - Project Rules** | `<repo>/AGENTS.md`, `DESIGN.md`, `.local/control-tower.md`, `evolution-local.md` | Scoped to one repo only | Brand rules, pricing/routing invariants, server aliases, track roster, private lessons | Never leak private cloud rules or secrets into public repos |
@@ -16,7 +16,7 @@ Solves the four long-term failure modes of growing agent rule sets: rule sprawl,
 1. Specific to **one project** -> **Layer D**.
 2. Reusable across projects, needed only in **specific scenarios** -> **Layer C** (merge into existing module).
 3. Cross-project **workflow, checklist, or anonymized lesson** -> **Layer B** (`playbook/references/` or [evolution-log.md](./evolution-log.md)).
-4. Cross-project **1-line axiom needed on almost every turn** -> **Layer A** (merge into [core-os.md](../../../AGENTS.md), keeping total `always_on < 16 KB`).
+4. Cross-project **1-line axiom needed on almost every turn** -> **Layer A** (merge into [core-os.md](../../../../AGENTS.md), keeping total `always_on < 16 KB`).
 
 ## 1.5 4-Zone Directory Isolation & Conflict Precedence Contract
 

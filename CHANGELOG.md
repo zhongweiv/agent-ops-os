@@ -3,6 +3,19 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.3] - 2027-01-01
+
+### Added
+- **`agentops verify` (`scripts/verify_install.py`)**: Post-install verifier checking required paths, balanced single managed marker blocks, `< 12 KB` core budgets, Antigravity `plugin.json` allowlist, Cursor `.mdc` `alwaysApply`/`description` frontmatter, `SKILL.md` frontmatter, bundled script `py_compile`, and live resolution of every relative Markdown link across all 9 clients.
+- **9-client official contract compliance suite (`tests/test_client_contracts.py`)**: Exercises all 9 clients across both `global` and `project` scopes in `en` and `zh`, verifies idempotent updates, injects negative faults (missing `alwaysApply`, broken links, duplicate markers), and confirms lossless uninstall preserves user files.
+- **3-OS CI matrix + real installer E2E (`.github/workflows/ci.yml`)**: Expanded CI to `ubuntu-latest`, `macos-latest`, and `windows-latest`, running real `sh install.sh` and `pwsh ./install.ps1` clone, global/project install, generated `agentops`/`agentops.cmd` lifecycle, `update`, lossless `uninstall`, and `--purge`.
+- **Honest bilingual Testing & Verification Matrix (`docs/reference/testing.md`, `docs/zh/reference/testing.md`)**: Clearly separates Tier 1 (Live Runtime Verified: Antigravity), Tier 2 (3-OS CI Real Installer & Contract Verified: all 9 clients), and Tier 3 (2-Minute Live Client Smoke Protocol for the other 8 tools).
+- **Optional `--day daily` cadence (`scripts/setup_evolution.py`)**: Keeps weekly (`--day sun`) as the default for adopters while adding daily scheduling across Antigravity, Windows Task Scheduler, macOS `launchd`, and Linux `cron`.
+- **`validate.py --run-tests` & installer flags**: Added `--run-tests` to `scripts/validate.py`, `--source-repo` to `install.sh`, and `AGENT_OPS_OS_REPO` override to `install.ps1`.
+
+### Fixed
+- **Installed relative link bug across project-scope & Cursor/Universal installs (`EVO-037`)**: Aligned compiled Cursor and Universal skill trees to `.agents/skills/` inside `scripts/build_adapters.py`, rewrote project-scope links for Claude (`.claude/skills/`), Codex (`.agents/skills/`), and Gemini (`.agents/skills/`) inside `scripts/install_helper.py`, and hardened Windows `agentops.cmd` launcher with `python` / `py -3` fallback and exit-code propagation.
+
 ## [1.3.2] - 2027-01-01
 
 ### Added

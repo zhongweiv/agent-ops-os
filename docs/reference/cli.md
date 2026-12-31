@@ -26,7 +26,8 @@
 | Command | Description | Key Flags |
 | --- | --- | --- |
 | `agentops evolve` | Stream local logs and emit redacted weekly candidates | `--init-profile`, `--profile <path>`, `--dry-run`, `--only-extra`, `--since-days 7`, `--max-mb-per-file 32` |
-| `agentops schedule` | Generate local-only weekly schedule | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`, `--lang en\|zh`, `--tz UTC`, `--day sun`, `--hour 22`, `--apply`, `--fresh-conversation` |
+| `agentops schedule` | Generate local-only weekly (default) or daily schedule | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`, `--lang en\|zh`, `--tz UTC`, `--day sun\|daily`, `--hour 22`, `--apply`, `--fresh-conversation` |
+| `agentops verify` | Verify installed client layouts, links, frontmatter, and budgets | `--tool <client\|all>`, `--scope global\|project`, `--home-dir <dir>`, `--project .`, `--json` |
 | `agentops update` | Pull upstream OS and refresh client adapters losslessly | `--tool <client\|all>`, `--lang en\|zh`, `--scope global\|project`, `--skip-pull` |
 | `agentops uninstall` | Strip only managed blocks and allowlisted skills | `--tool <client\|all>`, `--scope global\|project`, `--purge` |
 | `agentops --version` | Print installed CLI version | - |

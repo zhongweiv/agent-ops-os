@@ -6,6 +6,7 @@ Provides a single `agentops` command that works from any project directory:
   agentops send | transition | reply | close | status -> ticket_bus.py
   agentops evolve                             -> mine_evolution.py
   agentops schedule                           -> setup_evolution.py
+  agentops verify                             -> verify_install.py
   agentops update                             -> git pull + rebuild + install_helper.py
   agentops uninstall                          -> install_helper.py --action uninstall
   agentops --version                          -> print version string
@@ -23,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 
@@ -125,7 +126,8 @@ Zero-Copy Ticket Bus:
 
 Self-Evolution & Lifecycle:
   evolve     Stream local logs and emit redacted weekly candidates
-  schedule   Generate local-only weekly schedule (Antigravity/OS schedulers)
+  schedule   Generate local-only weekly (or daily) schedule (Antigravity/OS)
+  verify     Verify installed client layouts, links, frontmatter, and budgets
   update     Pull latest upstream OS and refresh client adapters losslessly
   uninstall  Remove only managed blocks and allowlisted skills (--purge optional)
 
@@ -155,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_script("mine_evolution.py", rest)
     if cmd == "schedule":
         return run_script("setup_evolution.py", rest)
+    if cmd == "verify":
+        return run_script("verify_install.py", rest)
     if cmd == "update":
         return cmd_update(rest)
     if cmd == "uninstall":

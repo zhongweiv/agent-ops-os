@@ -9,7 +9,7 @@ description: >-
 
 # Project Ops Playbook - Multi-Track Collaboration, 12-Gate Delivery & Evolution
 
-Companion handbook to [core-os.md](../../AGENTS.md), packaging battle-tested operating patterns for multi-track AI coding workflows, dual review, anti-regression engineering, visual QA, zero-downtime deployment, growth operations, and self-evolving rule governance.
+Companion handbook to [core-os.md](../../../AGENTS.md), packaging battle-tested operating patterns for multi-track AI coding workflows, dual review, anti-regression engineering, visual QA, zero-downtime deployment, growth operations, and self-evolving rule governance.
 
 ## 1. Quick Routing by Scenario
 

@@ -4,11 +4,11 @@ AgentOps OS compiles one bilingual source tree (`core/en/` and `core/zh/`) into 
 
 ## Source-to-Adapter Compilation
 
-- `core/en/` and `core/zh/`: 1:1 mirrored `core-os.md`, 7-chapter `playbook/` + `evolution-log.md` (`EVO-001` - `EVO-036`), and 15 single-topic `modules/`.
-- `scripts/build_adapters.py`: rewrites relative links per target layout, bundles `bootstrap_project.py` and `ticket_bus.py` inside `skills/*/scripts/`, and enforces `< 12,000 B` on every compiled always-on core file.
-- `scripts/agentops.py`: unified CLI installed into `~/.agent-ops-os/bin/` by `scripts/install_helper.py`.
+- `core/en/` and `core/zh/`: 1:1 mirrored `core-os.md`, 7-chapter `playbook/` + `evolution-log.md` (`EVO-001` - `EVO-037`), and 15 single-topic `modules/`.
+- `scripts/build_adapters.py`: rewrites relative links per target layout (including `.agents/skills/` for Cursor and Universal), bundles `bootstrap_project.py` and `ticket_bus.py` inside `skills/*/scripts/`, and enforces `< 12,000 B` on every compiled always-on core file.
+- `scripts/agentops.py`: unified CLI installed into `~/.agent-ops-os/bin/` by `scripts/install_helper.py` (with `verify` routed to `scripts/verify_install.py`).
 
-## 10 Automated Validation Gates (`scripts/validate.py --check-adapters`)
+## 10 Automated Validation Gates (`scripts/validate.py --check-adapters --run-tests`)
 
 1. **Privacy & Zero-Leak**: blocks private tokens, unexpected emails, real home paths, secrets, and literal public IPs (public origin attribution allowlisted strictly on README/CHANGELOG).
 2. **Relative Links & Images**: verifies every relative Markdown link and HTML `<img>` src exists on disk; forbids hardcoded `file:///` URLs.
@@ -21,15 +21,12 @@ AgentOps OS compiles one bilingual source tree (`core/en/` and `core/zh/`) into 
 9. **Scripts & Conflicts**: runs `py_compile` across repo and bundled scripts and catches duplicate module names.
 10. **Adapter Drift**: recompiles adapters in a temp directory and asserts byte-for-byte parity with `adapters/`.
 
-## Dual-OS Behavior Test Suite (`tests/test_agent_ops_os.py`)
+## 3-OS Behavior, Contract & Real-Installer Test Suite
 
-CI runs on both `ubuntu-latest` and `windows-latest`, verifying:
+CI runs on `ubuntu-latest`, `macos-latest`, and `windows-latest`:
 
-- Unified `agentops` CLI version and help routing.
-- Project type detection across all 6 project types plus monorepo nested Git workspaces.
-- Real in-process HTTP `ConversationService` stub for `init`, `refactor`, and `spawn` (asserting zero `DeleteConversation` calls).
-- `doctor` detection of tracked `.local/`, bloated `AGENTS.md`, branch/deploy conflicts, safety-floor overrides, and open tickets.
-- `ticket_bus.py` state transitions, UTF-8 native executable push, custom `REQ-A31` IDs, and semantic 5-column control-tower sync.
-- Multi-client install, idempotent update, lossless uninstall, `--purge`, and isolated `agentops(.cmd)` launcher execution.
-- Streaming evolution miner across Antigravity, Codex, and Claude Code schemas, noise filtering, and custom redactions.
-- 4-platform scheduler generation defaulting to `--reuse-conversation`.
+- `tests/test_agent_ops_os.py`: CLI routing (`--version`, `verify`), 6 project types + monorepo nested Git detection, HTTP `ConversationService` stub (zero `DeleteConversation`), `doctor` conflict detection, `ticket_bus.py` state machine + UTF-8 native push + 5-column ledger sync, 9-client install/uninstall/`--purge`, streaming evolution miner, and 4-platform scheduler generation (weekly default + optional `--day daily`).
+- `tests/test_client_contracts.py`: verifies all 9 clients across `global` and `project` scopes in both `en` and `zh`, idempotent reinstall, negative checks (`verify_install.py` catching missing `alwaysApply`, broken links, duplicate markers), and lossless uninstall preserving custom user rules, skills, and Cursor `.mdc` files.
+- **Real shell / PowerShell installer E2E**: runs `sh install.sh` (Ubuntu & macOS) and `pwsh ./install.ps1` (Windows) against isolated temp directories with a local Git mirror, executes generated `agentops` / `agentops.cmd` (`verify`, `init`, `send`, `reply`, `close`, `status`, `doctor`, `evolve --dry-run`), runs `update`, and verifies lossless `uninstall` and `--purge`.
+
+See [Testing & Verification Matrix](./testing.md) for the honest 3-tier breakdown across Antigravity and the other 8 clients.

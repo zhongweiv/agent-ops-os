@@ -144,11 +144,11 @@ class TestAgentOpsCLI(unittest.TestCase):
     def test_version_and_help(self) -> None:
         p = run_py(SCRIPTS / "agentops.py", "--version")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("1.3.2", p.stdout)
+        self.assertIn("1.3.3", p.stdout)
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
-        for cmd in ("init", "refactor", "spawn", "doctor", "send", "status", "evolve", "schedule", "update", "uninstall"):
+        for cmd in ("init", "refactor", "spawn", "doctor", "send", "status", "evolve", "schedule", "verify", "update", "uninstall"):
             self.assertIn(cmd, h.stdout)
 
 
@@ -474,7 +474,7 @@ class TestInstallAndUninstall(unittest.TestCase):
             launcher = ao_home / "bin" / ("agentops.cmd" if os.name == "nt" else "agentops")
             p_ver = subprocess.run([str(launcher), "--version"], capture_output=True, text=True, timeout=20)
             self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
-            self.assertIn("1.3.2", p_ver.stdout)
+            self.assertIn("1.3.3", p_ver.stdout)
 
             # Seed personal overlay and confirm normal uninstall preserves it
             (ao_home / "local-rules").mkdir(parents=True, exist_ok=True)
@@ -557,13 +557,28 @@ class TestEvolutionAndScheduler(unittest.TestCase):
             out = Path(td) / "sched"
             ag_t, ag_body, _ = setup_evolution.build_antigravity("en", "UTC", "sun", 22, Path(td), out)
             self.assertIn("--reuse-conversation", ag_body)
+            self.assertIn("0 22 * * 0", ag_body)
             self.assertTrue(ag_t.name == "sidecar.json")
-            _, win_body, _ = setup_evolution.build_windows_task("sun", 22, Path(td), out)
+            _, win_body, win_note = setup_evolution.build_windows_task("sun", 22, Path(td), out)
             self.assertIn("mine_evolution.py", win_body)
+            self.assertIn("/SC WEEKLY /D SUN", win_note)
             _, mac_body, _ = setup_evolution.build_macos_launchd("sun", 22, Path(td), out)
             self.assertIn("<key>Weekday</key>", mac_body)
             _, lin_body, _ = setup_evolution.build_linux_cron("UTC", "sun", 22, Path(td), out)
             self.assertIn("CRON_TZ=UTC", lin_body)
+            self.assertIn("0 22 * * 0", lin_body)
+
+            # Daily cadence option across all 4 platforms (weekly remains CLI default)
+            _, ag_daily, _ = setup_evolution.build_antigravity("zh", "Asia/Shanghai", "daily", 8, Path(td), out)
+            self.assertIn("CRON_TZ=Asia/Shanghai 0 8 * * *", ag_daily)
+            _, _, win_daily_note = setup_evolution.build_windows_task("daily", 8, Path(td), out)
+            self.assertIn("/SC DAILY", win_daily_note)
+            self.assertNotIn("/D ", win_daily_note)
+            _, mac_daily, _ = setup_evolution.build_macos_launchd("daily", 8, Path(td), out)
+            self.assertNotIn("<key>Weekday</key>", mac_daily)
+            self.assertIn("<integer>8</integer>", mac_daily)
+            _, lin_daily, _ = setup_evolution.build_linux_cron("Asia/Shanghai", "daily", 8, Path(td), out)
+            self.assertIn("0 8 * * *", lin_daily)
 
     def test_e2e_launcher_init_send_status_doctor(self) -> None:
         with tempfile.TemporaryDirectory() as td:

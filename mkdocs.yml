@@ -99,6 +99,7 @@ nav:
   - Reference:
       - CLI Reference: reference/cli.md
       - Architecture & CI Gates: reference/architecture.md
+      - Testing & Verification Matrix: reference/testing.md
   - 简体中文:
       - 首页: zh/index.md
       - 使用指南:
@@ -111,3 +112,4 @@ nav:
       - 参考手册:
           - CLI 命令参考: zh/reference/cli.md
           - 架构与 CI 门禁: zh/reference/architecture.md
+          - 测试与验证矩阵: zh/reference/testing.md

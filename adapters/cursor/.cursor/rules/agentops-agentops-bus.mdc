@@ -36,4 +36,4 @@ agentops close --project . --id retry-backoff-fix --note "Diff and live check pa
 agentops status --project . --open-only --stale-hours 24
 ```
 
-See [copyable-prompts-codeblock.md](../../skills/copyable-prompts-codeblock/SKILL.md) for manual fallback formatting when a recipient has no conversation ID.
+See [copyable-prompts-codeblock.md](../../.agents/skills/copyable-prompts-codeblock/SKILL.md) for manual fallback formatting when a recipient has no conversation ID.

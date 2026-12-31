@@ -26,7 +26,8 @@
 | 命令 | 作用 | 常用参数 |
 | --- | --- | --- |
 | `agentops evolve` | 流式扫描本机日志并生成脱敏候选周报 | `--init-profile`、`--profile <path>`、`--dry-run`、`--only-extra`、`--since-days 7`、`--max-mb-per-file 32` |
-| `agentops schedule` | 生成本机私有每周定时任务 | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`、`--lang en\|zh`、`--tz Asia/Shanghai`、`--day sun`、`--hour 22`、`--apply`、`--fresh-conversation` |
+| `agentops schedule` | 生成本机私有每周（默认）或每日定时任务 | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`、`--lang en\|zh`、`--tz Asia/Shanghai`、`--day sun\|daily`、`--hour 22`、`--apply`、`--fresh-conversation` |
+| `agentops verify` | 校验已安装客户端布局、相对链接、Frontmatter 与预算 | `--tool <client\|all>`、`--scope global\|project`、`--home-dir <dir>`、`--project .`、`--json` |
 | `agentops update` | 拉取上游最新基线并无损刷新适配 | `--tool <client\|all>`、`--lang en\|zh`、`--scope global\|project`、`--skip-pull` |
 | `agentops uninstall` | 仅移除托管块与白名单技能 | `--tool <client\|all>`、`--scope global\|project`、`--purge` |
 | `agentops --version` | 输出当前 CLI 版本 | - |

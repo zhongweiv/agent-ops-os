@@ -143,9 +143,9 @@ Full searchable docs site: **[zhongweiv.github.io/agent-ops-os](https://zhongwei
 | --- | --- |
 | [Quickstart (30s)](./docs/guide/quickstart.md) | [CLI Reference (`agentops`)](./docs/reference/cli.md) |
 | [Multi-Track &amp; Ticket Bus](./docs/guide/multi-track.md) | [Architecture, 10 CI Gates &amp; Tests](./docs/reference/architecture.md) |
-| [4-Zone Rule Isolation](./docs/guide/rule-zones.md) | [7-Chapter Playbook (`EVO-001` - `EVO-036`)](./core/en/playbook/references/evolution-log.md) |
-| [Self-Evolution Engine](./docs/guide/self-evolution.md) | [15 On-Demand Modules](./core/en/modules/) |
-| [9 Clients, Scope &amp; Uninstall](./docs/guide/clients.md) | [Daily Prompts &amp; 5 Habits](./docs/guide/tips.md) |
+| [4-Zone Rule Isolation](./docs/guide/rule-zones.md) | [7-Chapter Playbook (`EVO-001` - `EVO-037`)](./core/en/playbook/references/evolution-log.md) |
+| [Self-Evolution Engine](./docs/guide/self-evolution.md) | [Testing &amp; Verification Matrix (3-OS CI &amp; `agentops verify`)](./docs/reference/testing.md) |
+| [9 Clients, Scope &amp; Uninstall](./docs/guide/clients.md) | [15 On-Demand Modules](./core/en/modules/) &middot; [Daily Prompts](./docs/guide/tips.md) |
 
 <details>
   <summary><strong>4 high-leverage prompts to paste directly into chat</strong></summary>
@@ -173,7 +173,7 @@ Full searchable docs site: **[zhongweiv.github.io/agent-ops-os](https://zhongwei
     </td>
     <td>
       <strong><a href="https://getapi.pro">GetAPI.PRO</a></strong> &mdash; Unified AI model API gateway built with native protocol passthrough, single unified balance across text, image, video &amp; audio models, and zero data retention.<br />
-      <sub>AgentOps OS was distilled directly from GetAPI.PRO&rsquo;s daily multi-track engineering, dual-review releases, and zero-downtime operations. All private data, keys, and internal configs are stripped and guarded by 10 automated CI gates across Ubuntu and Windows.</sub><br />
+      <sub>AgentOps OS was distilled directly from GetAPI.PRO&rsquo;s daily multi-track engineering, dual-review releases, and zero-downtime operations. All private data, keys, and internal configs are stripped and guarded by 10 automated CI gates plus real installer E2E checks across Ubuntu, macOS, and Windows.</sub><br />
       <sub><a href="https://getapi.pro">GetAPI.PRO</a> &middot; <a href="https://getapi.pro/models">Models</a> &middot; <a href="https://getapi.pro/docs">API Docs</a> &middot; <a href="https://github.com/getapi-pro">GitHub</a></sub>
     </td>
   </tr>

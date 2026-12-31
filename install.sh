@@ -5,6 +5,7 @@ REPO_URL="${AGENT_OPS_OS_REPO:-https://github.com/zhongweiv/agent-ops-os.git}"
 HOME_DIR="${HOME:-$USERPROFILE}"
 INSTALL_ROOT="${AGENT_OPS_OS_HOME:-$HOME_DIR/.agent-ops-os}"
 REPO_DIR="$INSTALL_ROOT/repo"
+SOURCE_REPO=""
 
 MODE="install"
 TOOL="antigravity"
@@ -24,12 +25,13 @@ while [ "$#" -gt 0 ]; do
     --lang) LANG_CODE="$2"; shift ;;
     --scope) SCOPE="$2"; shift ;;
     --project) PROJECT_DIR="$2"; shift ;;
+    --source-repo) SOURCE_REPO="$2"; shift ;;
     --with-evolution) WITH_EVOLUTION="1" ;;
     --evolution-client) EVOLUTION_CLIENT="$2"; shift ;;
     --tz) EVOLUTION_TZ="$2"; shift ;;
     --purge) PURGE="1" ;;
     -h|--help)
-      echo "Usage: install.sh [install|update|uninstall] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>] [--with-evolution] [--evolution-client auto|antigravity|windows-task|macos-launchd|linux-cron] [--tz <IANA>] [--purge]"
+      echo "Usage: install.sh [install|update|uninstall] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>] [--source-repo <dir>] [--with-evolution] [--evolution-client auto|antigravity|windows-task|macos-launchd|linux-cron] [--tz <IANA>] [--purge]"
       exit 0
       ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
@@ -46,6 +48,10 @@ else
   exit 1
 fi
 
+if [ -n "$SOURCE_REPO" ]; then
+  REPO_DIR="$(cd "$SOURCE_REPO" && pwd)"
+fi
+
 if [ "$MODE" = "uninstall" ]; then
   if [ "$PURGE" = "1" ]; then
     AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
@@ -58,10 +64,12 @@ if [ "$MODE" = "uninstall" ]; then
 fi
 
 mkdir -p "$INSTALL_ROOT"
-if [ ! -d "$REPO_DIR/.git" ]; then
-  git clone --depth 1 "$REPO_URL" "$REPO_DIR"
-elif [ "$MODE" = "update" ] || [ -d "$REPO_DIR/.git" ]; then
-  git -C "$REPO_DIR" pull --ff-only
+if [ -z "$SOURCE_REPO" ]; then
+  if [ ! -d "$REPO_DIR/.git" ]; then
+    git clone --depth 1 "$REPO_URL" "$REPO_DIR"
+  elif [ "$MODE" = "update" ] || [ -d "$REPO_DIR/.git" ]; then
+    git -C "$REPO_DIR" pull --ff-only
+  fi
 fi
 
 BUILD_TMP="$(mktemp -d)"

@@ -110,8 +110,32 @@ def remove_managed_block(target_file: Path) -> str:
     return "stripped"
 
 
+def rewrite_project_core_links(core_text: str, skill_subdir: str) -> str:
+    return core_text.replace("(./skills/", f"(./{skill_subdir}/")
+
+
+def rewrite_project_skill_tree(skills_dir: Path, main_doc: str) -> None:
+    if not skills_dir.is_dir():
+        return
+    old_skill = f"(../../{main_doc})"
+    new_skill = f"(../../../{main_doc})"
+    old_ref = f"(../../../{main_doc})"
+    new_ref = f"(../../../../{main_doc})"
+    for skill_md in skills_dir.glob("*/SKILL.md"):
+        raw = skill_md.read_text(encoding="utf-8")
+        if old_skill in raw:
+            skill_md.write_text(raw.replace(old_skill, new_skill), encoding="utf-8", newline="\n")
+    for ref_md in skills_dir.glob("*/references/*.md"):
+        raw = ref_md.read_text(encoding="utf-8")
+        if old_ref in raw:
+            ref_md.write_text(raw.replace(old_ref, new_ref), encoding="utf-8", newline="\n")
+
+
 def install_universal_into(src_dir: Path, project_dir: Path) -> None:
-    copy_tree(src_dir / "skills", project_dir / ".agents" / "skills")
+    skills_src = src_dir / ".agents" / "skills"
+    if not skills_src.is_dir():
+        skills_src = src_dir / "skills"
+    copy_tree(skills_src, project_dir / ".agents" / "skills")
     s1 = upsert_managed_block(project_dir / "AGENTS.md", (src_dir / "AGENTS.md").read_text(encoding="utf-8"))
     s2 = upsert_managed_block(project_dir / ".windsurfrules", (src_dir / ".windsurfrules").read_text(encoding="utf-8"))
     s3 = upsert_managed_block(project_dir / ".github" / "copilot-instructions.md", (src_dir / ".github" / "copilot-instructions.md").read_text(encoding="utf-8"))
@@ -148,8 +172,11 @@ def install_one(tool: str, scope: str, adapters_dir: Path, home_dir: Path, proje
             print(f"Installed Gemini CLI skills + GEMINI.md managed block ({state})")
             return
         if tool == "cursor":
+            skills_src = adapters_dir / "cursor" / ".agents" / "skills"
+            if not skills_src.is_dir():
+                skills_src = adapters_dir / "cursor" / "skills"
             copy_tree(adapters_dir / "cursor" / ".cursor" / "rules", project_dir / ".cursor" / "rules")
-            copy_tree(adapters_dir / "cursor" / "skills", project_dir / ".agents" / "skills")
+            copy_tree(skills_src, project_dir / ".agents" / "skills")
             print(f"Installed Cursor rules (.cursor/rules/agentops-*.mdc) + .agents/skills/ in {project_dir}")
             return
         if tool == "universal":
@@ -163,19 +190,28 @@ def install_one(tool: str, scope: str, adapters_dir: Path, home_dir: Path, proje
         print(f"Installed Antigravity project plugin: {dest}")
     elif tool == "claude":
         copy_tree(adapters_dir / "claude-code" / "skills", project_dir / ".claude" / "skills")
-        state = upsert_managed_block(project_dir / "CLAUDE.md", (adapters_dir / "claude-code" / "CLAUDE.md").read_text(encoding="utf-8"))
+        rewrite_project_skill_tree(project_dir / ".claude" / "skills", "CLAUDE.md")
+        body = rewrite_project_core_links((adapters_dir / "claude-code" / "CLAUDE.md").read_text(encoding="utf-8"), ".claude/skills")
+        state = upsert_managed_block(project_dir / "CLAUDE.md", body)
         print(f"Installed Claude Code project skills + CLAUDE.md ({state})")
     elif tool == "codex":
         copy_tree(adapters_dir / "codex" / "skills", project_dir / ".agents" / "skills")
-        state = upsert_managed_block(project_dir / "AGENTS.md", (adapters_dir / "codex" / "AGENTS.md").read_text(encoding="utf-8"))
+        rewrite_project_skill_tree(project_dir / ".agents" / "skills", "AGENTS.md")
+        body = rewrite_project_core_links((adapters_dir / "codex" / "AGENTS.md").read_text(encoding="utf-8"), ".agents/skills")
+        state = upsert_managed_block(project_dir / "AGENTS.md", body)
         print(f"Installed Codex project skills + AGENTS.md ({state})")
     elif tool == "gemini":
         copy_tree(adapters_dir / "gemini-cli" / "skills", project_dir / ".agents" / "skills")
-        state = upsert_managed_block(project_dir / "GEMINI.md", (adapters_dir / "gemini-cli" / "GEMINI.md").read_text(encoding="utf-8"))
+        rewrite_project_skill_tree(project_dir / ".agents" / "skills", "GEMINI.md")
+        body = rewrite_project_core_links((adapters_dir / "gemini-cli" / "GEMINI.md").read_text(encoding="utf-8"), ".agents/skills")
+        state = upsert_managed_block(project_dir / "GEMINI.md", body)
         print(f"Installed Gemini CLI project skills + GEMINI.md ({state})")
     elif tool == "cursor":
+        skills_src = adapters_dir / "cursor" / ".agents" / "skills"
+        if not skills_src.is_dir():
+            skills_src = adapters_dir / "cursor" / "skills"
         copy_tree(adapters_dir / "cursor" / ".cursor" / "rules", project_dir / ".cursor" / "rules")
-        copy_tree(adapters_dir / "cursor" / "skills", project_dir / ".agents" / "skills")
+        copy_tree(skills_src, project_dir / ".agents" / "skills")
         print("Installed Cursor project rules (.cursor/rules/agentops-*.mdc) + .agents/skills/")
     elif tool == "universal":
         install_universal_into(adapters_dir / "universal", project_dir)
@@ -280,7 +316,19 @@ def install_cli_launcher(ao_home: Path, repo_dir: Path) -> Path:
         pass
 
     cmd_launcher = bin_dir / "agentops.cmd"
-    cmd_body = f'@echo off\r\npython "{cli_py}" %*\r\n'
+    cmd_body = (
+        "@echo off\r\n"
+        "where python >nul 2>nul && (\r\n"
+        f'  python "{cli_py}" %*\r\n'
+        "  exit /b\r\n"
+        ")\r\n"
+        "where py >nul 2>nul && (\r\n"
+        f'  py -3 "{cli_py}" %*\r\n'
+        "  exit /b\r\n"
+        ")\r\n"
+        "echo Python 3 is required to run agentops. 1>&2\r\n"
+        "exit /b 1\r\n"
+    )
     cmd_launcher.write_bytes(cmd_body.encode("utf-8"))
     return bin_dir
 

@@ -143,9 +143,9 @@ AgentOps OS Doctor | Project: my-app | Type: web | main @ a1b2c3d
 | --- | --- |
 | [30 秒快速上手](./docs/zh/guide/quickstart.md) | [CLI 命令参考（`agentops`）](./docs/zh/reference/cli.md) |
 | [多线协作与工单总线](./docs/zh/guide/multi-track.md) | [架构设计、10 重 CI 门禁与双系统测试](./docs/zh/reference/architecture.md) |
-| [四区规则隔离](./docs/zh/guide/rule-zones.md) | [7 章实战手册与演进日志（`EVO-001` 至 `EVO-036`）](./core/zh/playbook/references/evolution-log.md) |
-| [本地自主进化引擎](./docs/zh/guide/self-evolution.md) | [15 份专项按需模块](./core/zh/modules/) |
-| [9 端适配与无损卸载](./docs/zh/guide/clients.md) | [高频口令与 5 条高杠杆习惯](./docs/zh/guide/tips.md) |
+| [四区规则隔离](./docs/zh/guide/rule-zones.md) | [7 章实战手册与演进日志（`EVO-001` 至 `EVO-037`）](./core/zh/playbook/references/evolution-log.md) |
+| [本地自主进化引擎](./docs/zh/guide/self-evolution.md) | [测试与验证矩阵（三系统 CI 与 `agentops verify`）](./docs/zh/reference/testing.md) |
+| [9 端适配与无损卸载](./docs/zh/guide/clients.md) | [15 份专项按需模块](./core/zh/modules/) &middot; [高频口令](./docs/zh/guide/tips.md) |
 
 <details>
   <summary><strong>4 条最高频直接复制口令</strong></summary>
@@ -173,7 +173,7 @@ AgentOps OS Doctor | Project: my-app | Type: web | main @ a1b2c3d
     </td>
     <td>
       <strong><a href="https://getapi.pro">GetAPI.PRO</a></strong> &mdash; 统一 AI 模型 API 网关：原生协议直连、统一余额覆盖主流文本、图像、视频与语音模型、零数据留存。<br />
-      <sub>AgentOps OS 提炼自 GetAPI.PRO 的日常多对话研发、双盲互审发版与零停机运维实践。全部私有数据、密钥与内部配置已彻底剥离，由 Ubuntu + Windows 双系统 10 重自动化门禁持续把关。</sub><br />
+      <sub>AgentOps OS 提炼自 GetAPI.PRO 的日常多对话研发、双盲互审发版与零停机运维实践。全部私有数据、密钥与内部配置已彻底剥离，由 Ubuntu + macOS + Windows 三系统 10 重自动化门禁与真实安装器端到端测试持续把关。</sub><br />
       <sub><a href="https://getapi.pro">GetAPI.PRO</a> &middot; <a href="https://getapi.pro/models">模型目录</a> &middot; <a href="https://getapi.pro/docs">API 文档</a> &middot; <a href="https://github.com/getapi-pro">GitHub</a></sub>
     </td>
   </tr>

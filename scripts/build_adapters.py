@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 
 BUNDLED_SKILL_SCRIPTS = {
     "agentops-init": ["bootstrap_project.py"],
@@ -172,9 +172,9 @@ def build_cursor(core_dir: Path, out_dir: Path) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    core_os = rewrite_core_links(read_text(core_dir / "core-os.md"), "./skills")
+    core_os = rewrite_core_links(read_text(core_dir / "core-os.md"), "./.agents/skills")
     write_text(out_dir / "AGENTS.md", core_os)
-    copy_skills(core_dir, out_dir / "skills", "../../AGENTS.md", "../../../AGENTS.md")
+    copy_skills(core_dir, out_dir / ".agents" / "skills", "../../../AGENTS.md", "../../../../AGENTS.md")
 
     rules_dir = out_dir / ".cursor" / "rules"
     core_mdc = (
@@ -182,21 +182,25 @@ def build_cursor(core_dir: Path, out_dir: Path) -> None:
         "description: AgentOps OS always-on multi-track collaboration and engineering axioms.\n"
         "alwaysApply: true\n"
         "---\n\n"
-        + rewrite_core_links(read_text(core_dir / "core-os.md"), "../../skills")
+        + rewrite_core_links(read_text(core_dir / "core-os.md"), "../../.agents/skills")
     )
     write_text(rules_dir / "agentops-00-core-os.mdc", core_mdc)
     for mod in sorted((core_dir / "modules").glob("*.md")):
         meta, body = parse_frontmatter(read_text(mod))
         desc = meta.get("description", f"AgentOps OS module: {mod.stem}")
-        body_rw = re.sub(r"\(\./([^)/]+)\.md\)", r"(../../skills/\1/SKILL.md)", body.lstrip())
+        body_rw = re.sub(r"\(\./([^)/]+)\.md\)", r"(../../.agents/skills/\1/SKILL.md)", body.lstrip())
         mdc = f"---\ndescription: {desc}\nalwaysApply: false\n---\n\n{body_rw}"
         write_text(rules_dir / f"agentops-{mod.stem}.mdc", mdc)
 
 
 def build_universal(core_dir: Path, out_dir: Path) -> None:
-    build_doc_and_skills(core_dir, out_dir, "AGENTS.md")
-    core_os_root = rewrite_core_links(read_text(core_dir / "core-os.md"), "./skills")
-    core_os_sub = rewrite_core_links(read_text(core_dir / "core-os.md"), "../skills")
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    core_os_root = rewrite_core_links(read_text(core_dir / "core-os.md"), "./.agents/skills")
+    core_os_sub = rewrite_core_links(read_text(core_dir / "core-os.md"), "../.agents/skills")
+    write_text(out_dir / "AGENTS.md", core_os_root)
+    copy_skills(core_dir, out_dir / ".agents" / "skills", "../../../AGENTS.md", "../../../../AGENTS.md")
     write_text(out_dir / ".windsurfrules", core_os_root)
     write_text(out_dir / ".github" / "copilot-instructions.md", core_os_sub)
     write_text(out_dir / ".clinerules" / "agent-ops-os.md", core_os_sub)
