@@ -26,7 +26,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 - **Exit**: Clean low-risk items proceed after audit; medium/high-risk or revised plans receive explicit sign-off.
 
 ## Gate 04 - Isolated Build & Engineering Discipline
-- **Do**: Keep `main` single-writer; isolate multi-phase features in a `git worktree` + feature branch; centralize formulas, enums, capability checks, and form payload builders into one SSoT; sweep sibling protocols/modes/locales in one pass; default new flags on shared components to `false`.
+- **Do**: Keep `main` single-writer with **3-way alignment** (`local main === origin/main === deployed SHA`) for normal work; keep all project files strictly inside the project directory (never scatter loose files across unrelated folders). Isolate multi-phase features in a `git worktree` + feature branch; centralize formulas, enums, capability checks, and form payload builders into one SSoT; sweep sibling protocols/modes/locales in one pass; default new flags on shared components to `false`.
 - **Red line**: No drive-by edits to unrelated files; no hardcoded prices, discounts, secrets, or magic domains; no overloading fields with conflicting semantics.
 - **Exit**: Minimal complete diff, sibling traps cleared, zero undocumented side effects.
 

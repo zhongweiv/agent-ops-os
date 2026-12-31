@@ -20,5 +20,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run 9-gate validator and adapter drift check
+      - name: Run 10-gate validator and adapter drift check
         run: python scripts/validate.py --check-adapters --skip-git-author

@@ -12,7 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+
+BUNDLED_SKILL_SCRIPTS = {
+    "agentops-init": ["bootstrap_project.py"],
+    "agentops-bus": ["ticket_bus.py"],
+}
 
 
 def read_text(path: Path) -> str:
@@ -86,6 +91,12 @@ def copy_skills(
     for mod in sorted((core_dir / "modules").glob("*.md")):
         slug = mod.stem
         write_text(target_skills_dir / slug / "SKILL.md", rewrite_module_links(read_text(mod)))
+        for script_name in BUNDLED_SKILL_SCRIPTS.get(slug, []):
+            src_script = ROOT / "scripts" / script_name
+            if src_script.exists():
+                dst_script = target_skills_dir / slug / "scripts" / script_name
+                dst_script.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_script, dst_script)
         names.append(slug)
     return names
 
@@ -173,21 +184,22 @@ def build_cursor(core_dir: Path, out_dir: Path) -> None:
         "---\n\n"
         + rewrite_core_links(read_text(core_dir / "core-os.md"), "../../skills")
     )
-    write_text(rules_dir / "00-agent-ops-os.mdc", core_mdc)
+    write_text(rules_dir / "agentops-00-core-os.mdc", core_mdc)
     for mod in sorted((core_dir / "modules").glob("*.md")):
         meta, body = parse_frontmatter(read_text(mod))
         desc = meta.get("description", f"AgentOps OS module: {mod.stem}")
         body_rw = re.sub(r"\(\./([^)/]+)\.md\)", r"(../../skills/\1/SKILL.md)", body.lstrip())
         mdc = f"---\ndescription: {desc}\nalwaysApply: false\n---\n\n{body_rw}"
-        write_text(rules_dir / f"{mod.stem}.mdc", mdc)
+        write_text(rules_dir / f"agentops-{mod.stem}.mdc", mdc)
 
 
 def build_universal(core_dir: Path, out_dir: Path) -> None:
     build_doc_and_skills(core_dir, out_dir, "AGENTS.md")
     core_os_root = rewrite_core_links(read_text(core_dir / "core-os.md"), "./skills")
-    core_os_github = rewrite_core_links(read_text(core_dir / "core-os.md"), "../skills")
+    core_os_sub = rewrite_core_links(read_text(core_dir / "core-os.md"), "../skills")
     write_text(out_dir / ".windsurfrules", core_os_root)
-    write_text(out_dir / ".github" / "copilot-instructions.md", core_os_github)
+    write_text(out_dir / ".github" / "copilot-instructions.md", core_os_sub)
+    write_text(out_dir / ".clinerules" / "agent-ops-os.md", core_os_sub)
 
 
 def build_all(out_root: Path, lang: str = "en", include_zh_plugin: bool = True) -> None:

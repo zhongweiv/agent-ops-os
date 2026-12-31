@@ -14,10 +14,12 @@ PROJECT_DIR="$(pwd)"
 WITH_EVOLUTION="0"
 EVOLUTION_CLIENT="auto"
 EVOLUTION_TZ="UTC"
+PURGE="0"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     update) MODE="update" ;;
+    uninstall) MODE="uninstall" ;;
     --tool) TOOL="$2"; shift ;;
     --lang) LANG_CODE="$2"; shift ;;
     --scope) SCOPE="$2"; shift ;;
@@ -25,8 +27,9 @@ while [ "$#" -gt 0 ]; do
     --with-evolution) WITH_EVOLUTION="1" ;;
     --evolution-client) EVOLUTION_CLIENT="$2"; shift ;;
     --tz) EVOLUTION_TZ="$2"; shift ;;
+    --purge) PURGE="1" ;;
     -h|--help)
-      echo "Usage: install.sh [update] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>] [--with-evolution] [--evolution-client auto|antigravity|windows-task|macos-launchd|linux-cron] [--tz <IANA>]"
+      echo "Usage: install.sh [install|update|uninstall] [--tool antigravity|claude|codex|cursor|gemini|universal|all] [--lang en|zh] [--scope global|project] [--project <dir>] [--with-evolution] [--evolution-client auto|antigravity|windows-task|macos-launchd|linux-cron] [--tz <IANA>] [--purge]"
       exit 0
       ;;
     *) echo "Unknown argument: $1" >&2; exit 1 ;;
@@ -43,6 +46,17 @@ else
   exit 1
 fi
 
+if [ "$MODE" = "uninstall" ]; then
+  if [ "$PURGE" = "1" ]; then
+    AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
+      --action uninstall --tool "$TOOL" --scope "$SCOPE" --home-dir "$HOME_DIR" --project-dir "$PROJECT_DIR" --purge-home
+  else
+    AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
+      --action uninstall --tool "$TOOL" --scope "$SCOPE" --home-dir "$HOME_DIR" --project-dir "$PROJECT_DIR"
+  fi
+  exit 0
+fi
+
 mkdir -p "$INSTALL_ROOT"
 if [ ! -d "$REPO_DIR/.git" ]; then
   git clone --depth 1 "$REPO_URL" "$REPO_DIR"
@@ -53,68 +67,14 @@ fi
 BUILD_TMP="$(mktemp -d)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
 "$PY_BIN" "$REPO_DIR/scripts/build_adapters.py" --lang "$LANG_CODE" --out "$BUILD_TMP/adapters" --single-lang
+"$PY_BIN" "$REPO_DIR/scripts/install_helper.py" \
+  --action install \
+  --tool "$TOOL" \
+  --scope "$SCOPE" \
+  --adapters-dir "$BUILD_TMP/adapters" \
+  --home-dir "$HOME_DIR" \
+  --project-dir "$PROJECT_DIR"
 
-copy_tree() {
-  src="$1"
-  dst="$2"
-  mkdir -p "$dst"
-  cp -R "$src"/. "$dst"/
-}
-
-install_tool() {
-  t="$1"
-  if [ "$SCOPE" = "global" ]; then
-    case "$t" in
-      antigravity)
-        dest="$HOME_DIR/.gemini/config/plugins/agent-ops-os"
-        copy_tree "$BUILD_TMP/adapters/antigravity" "$dest"
-        echo "Installed Antigravity plugin -> $dest"
-        ;;
-      claude)
-        copy_tree "$BUILD_TMP/adapters/claude-code/skills" "$HOME_DIR/.claude/skills"
-        cp "$BUILD_TMP/adapters/claude-code/CLAUDE.md" "$HOME_DIR/.claude/CLAUDE.agent-ops-os.md"
-        echo "Installed Claude Code skills + CLAUDE.agent-ops-os.md -> $HOME_DIR/.claude/"
-        ;;
-      codex)
-        copy_tree "$BUILD_TMP/adapters/codex/skills" "$HOME_DIR/.codex/skills"
-        cp "$BUILD_TMP/adapters/codex/AGENTS.md" "$HOME_DIR/.codex/AGENTS.agent-ops-os.md"
-        echo "Installed Codex skills + AGENTS.agent-ops-os.md -> $HOME_DIR/.codex/"
-        ;;
-      gemini)
-        copy_tree "$BUILD_TMP/adapters/gemini-cli/skills" "$HOME_DIR/.gemini/skills"
-        cp "$BUILD_TMP/adapters/gemini-cli/GEMINI.md" "$HOME_DIR/.gemini/GEMINI.agent-ops-os.md"
-        echo "Installed Gemini CLI skills + GEMINI.agent-ops-os.md -> $HOME_DIR/.gemini/"
-        ;;
-      cursor|universal)
-        dest="$PROJECT_DIR/.agents/agent-ops-os"
-        copy_tree "$BUILD_TMP/adapters/$t" "$dest"
-        echo "Installed $t bundle -> $dest"
-        ;;
-      *) echo "Unsupported tool: $t" >&2; exit 1 ;;
-    esac
-  else
-    case "$t" in
-      antigravity) copy_tree "$BUILD_TMP/adapters/antigravity" "$PROJECT_DIR/.agents/plugins/agent-ops-os" ;;
-      claude) copy_tree "$BUILD_TMP/adapters/claude-code" "$PROJECT_DIR/.agents/claude-code" ;;
-      codex) copy_tree "$BUILD_TMP/adapters/codex" "$PROJECT_DIR/.agents/codex" ;;
-      cursor) copy_tree "$BUILD_TMP/adapters/cursor" "$PROJECT_DIR/.agents/cursor" ;;
-      gemini) copy_tree "$BUILD_TMP/adapters/gemini-cli" "$PROJECT_DIR/.agents/gemini-cli" ;;
-      universal) copy_tree "$BUILD_TMP/adapters/universal" "$PROJECT_DIR/.agents/universal" ;;
-      *) echo "Unsupported tool: $t" >&2; exit 1 ;;
-    esac
-    echo "Installed $t project bundle into $PROJECT_DIR/.agents/"
-  fi
-}
-
-if [ "$TOOL" = "all" ]; then
-  for item in antigravity claude codex cursor gemini universal; do
-    install_tool "$item"
-  done
-else
-  install_tool "$TOOL"
-fi
-
-# Non-destructively initialize personal self-evolution profile & local overlays.
 AGENT_OPS_OS_HOME="$INSTALL_ROOT" "$PY_BIN" "$REPO_DIR/scripts/mine_evolution.py" --init-profile
 
 if [ "$WITH_EVOLUTION" = "1" ]; then
@@ -132,4 +92,4 @@ if [ "$WITH_EVOLUTION" = "1" ]; then
     --client "$evo_target" --lang "$LANG_CODE" --tz "$EVOLUTION_TZ"
 fi
 
-echo "Done. Private project rules, profile.json, personal-rules.md, and evolution-local.md are untouched."
+echo "Done. Existing user rules, profile.json, personal-rules.md, and evolution-local.md are untouched."

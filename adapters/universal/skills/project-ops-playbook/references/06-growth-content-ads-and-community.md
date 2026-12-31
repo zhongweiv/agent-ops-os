@@ -30,7 +30,7 @@ See [seo-geo-content-standards.md](../../seo-geo-content-standards/SKILL.md), [m
 1. **Protect learning phases**: Never rewrite stable RSA copy, keywords, bids, or budgets for a short 3-day holiday campaign.
 2. **Match native promo semantics**: Check actual extension enums before attaching promotions — never mislabel top-up bonuses as flat discount coupons. Confirm ambiguous copy before launching.
 3. **Policy & rejection preflight**: Inspect recent rejections and appeals before adding assets. During sensitive review windows, pause risky wording and sanitize triggers first.
-4. **Stop-loss & attribution**: Define daily cap, total cap, and test window upfront; scale or pause strictly by real signups and revenue.
+4. **Stop-loss & daily course-correction**: Define daily cap, total cap, and test window upfront. Never run multi-day plans blindly to the end — inspect core metrics daily and adjust or pause the moment stop-loss triggers fire.
 
 ## 5. Notices, FAQs & Email Deliverability
 

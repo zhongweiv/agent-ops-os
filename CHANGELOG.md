@@ -3,6 +3,23 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2027-01-01
+
+### Added
+- **Zero-copy cross-track ticket bus (`scripts/ticket_bus.py` + `agentops-bus` module)**: Persisted local ticket state machine under `.local/bus/REQ-XX.json` (`OPEN -> AUDITED -> APPROVED -> DONE -> VERIFIED -> CLOSED` / `BLOCKED`) with automatic Antigravity `agentapi send-message` push delivery, control-tower ledger syncing, deterministic `status --open-only --stale-hours`, and 1-line cross-IDE fallback.
+- **4-zone physical rule isolation & conflict detection (`EVO-034`)**: Clear separation across Zone 1 (upstream OS), Zone 2 (`~/.agent-ops-os/local-rules/`), Zone 3 (`<project>/.agentops/rules/project-rules.md` + thin `AGENTS.md`), and Zone 4 (`<project>/.local/`), plus `templates/project-rules.template.md` and automated conflict/bloat/untracked-`.local/` checks inside `bootstrap_project.py doctor`.
+- **All-project-type presets & auto-detection**: `bootstrap_project.py` now auto-detects `web`, `mobile`, `desktop`, `game`, `backend`, and `cli` repos and supports `--preset minimal|engineering|full-ops` with tailored verification bars.
+- **Lossless managed-block multi-client installer & uninstaller (`scripts/install_helper.py`)**: Wires rules cleanly into Antigravity, Claude Code (`@` import in `CLAUDE.md`), OpenAI Codex CLI (`AGENTS.md`), Gemini CLI (`GEMINI.md`), Cursor (`agentops-*.mdc`), Windsurf, GitHub Copilot, Cline (`.clinerules/agent-ops-os.md`), and OpenCode without overwriting existing rules; adds `uninstall` (`--purge` / `-Purge` optional) stripping only managed blocks and allowlisted skill directories.
+- **7 distilled cross-project lessons (`EVO-027` - `EVO-033`)**: Recurring-job `--reuse-conversation`, server-first client fan-out checklists, 3-way `main` alignment & asset hygiene, dead-code removal vs reversible chat archiving, daily experiment stop-loss gates, full-state UI sweep & local-first media QA, and logged-in pass completion.
+- **Production Origin attribution**: Added tasteful clean-URL attribution to [GetAPI.pro](https://getapi.pro) in `README.md` / `README.zh-CN.md` (with zero-leak privacy gate remaining locked everywhere else).
+
+### Fixed
+- **Streaming `mine_evolution.py`**: Switched to line-by-line streaming with a bounded 32 MB tail window, fixed nested Codex `payload.role == "user"` extraction, parsed Antigravity `<USER_REQUEST>` envelopes, and filtered initialization template noise.
+- **Self-contained skill scripts**: `build_adapters.py` now bundles `bootstrap_project.py` and `ticket_bus.py` directly inside `skills/*/scripts/` so `--scope project` installs work standalone in cloned repos.
+
+### Changed
+- Expanded `scripts/validate.py` to 10 gates (added `py_compile` verification across repo & bundled scripts plus duplicate module-name conflict checks) and bumped compiled adapters to `1.2.0`.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

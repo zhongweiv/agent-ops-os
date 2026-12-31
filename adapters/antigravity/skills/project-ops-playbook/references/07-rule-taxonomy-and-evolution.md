@@ -18,6 +18,20 @@ Solves the four long-term failure modes of growing agent rule sets: rule sprawl,
 3. Cross-project **workflow, checklist, or anonymized lesson** -> **Layer B** (`playbook/references/` or [evolution-log.md](./evolution-log.md)).
 4. Cross-project **1-line axiom needed on almost every turn** -> **Layer A** (merge into [core-os.md](../../../rules/AGENTS.md), keeping total `always_on < 16 KB`).
 
+## 1.5 4-Zone Directory Isolation & Conflict Precedence Contract
+
+| Zone | Canonical Directory | Owner | Committed to Git? | Precedence |
+| --- | --- | --- | --- | --- |
+| **Zone 1 - Global Upstream OS** | `~/.agent-ops-os/repo/` (compiled into plugins / managed blocks) | Upstream `AgentOps OS` | No (machine) | **1 (baseline)** universal axioms & safety floor |
+| **Zone 2 - Personal Habit Overlay** | `~/.agent-ops-os/local-rules/` (`personal-rules.md`, `evolution-local.md`, `profile.json`) | Individual developer | No (machine) | **2** overrides Zone 1 style/workflow prefs |
+| **Zone 3 - Project Team Rules** | `<project>/.agentops/rules/` (`project-rules.md`, etc.) + thin `<project>/AGENTS.md` + `DESIGN.md` | Project team | **Yes** | **3** overrides Zone 1/2 stack/naming/deploy rules |
+| **Zone 4 - Local Project Runtime** | `<project>/.local/` (`control-tower.md`, `bus/`, `evolution-local.md`, `overrides.md`) | Local machine | **Never** (gitignored) | **4 (highest)** local aliases/ledger/tickets |
+
+Three anti-conflict laws:
+1. **Separate directories**: Upstream updates touch only Zone 1 and managed blocks. Keep `<project>/AGENTS.md` a thin index pointing to `.agentops/rules/` — never paste full global rules into project docs.
+2. **Deterministic precedence with locked safety floor**: `Zone 4 > Zone 3 > Zone 2 > Zone 1`. Core safety floors (no secret leaks, confirm destructive/paid/external actions, reversible chat archiving) **cannot be weakened** in any higher zone.
+3. **Automated conflict audit**: Run `python ./scripts/bootstrap_project.py doctor --project .` to catch tracked `.local/` files, bloated/duplicated `AGENTS.md`, and conflicting branch/safety directives across Zones 2-4.
+
 ## 2. Dual-Track Self-Evolution SOP (Upstream Baseline + Personal Overlay)
 
 1. **5 capture signals**: Explicit user correction/mandate; pattern repeating `>=2` times across conversations; novel prod/policy/cache root cause; tool or API behavior shift; duplicate rule or budget pressure.

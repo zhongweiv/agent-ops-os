@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Cross-project incremental evolution miner for Antigravity, Claude Code, and Codex logs.
 
+Streams files line-by-line with bounded per-file read caps so multi-GB logs never spike memory.
 Strictly read-only on source logs and writes redacted candidate reports outside any Git repo.
-Supports a user-owned profile (~/.agent-ops-os/profile.json) so anyone can evolve personal
-habits independently of upstream AgentOps OS releases.
 """
 
 from __future__ import annotations
@@ -19,17 +18,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = ROOT / "templates"
+MAX_BYTES_PER_FILE = 32 * 1024 * 1024  # 32 MB bounded incremental window per run
 
-
-def get_home_dir() -> Path:
-    override = os.environ.get("AGENT_OPS_OS_HOME", "").strip()
-    return Path(override).expanduser() if override else (Path.home() / ".agent-ops-os")
-
+USER_LINE_HINT = re.compile(rb'(?:"USER_INPUT"|"role"\s*:\s*"user"|"type"\s*:\s*"user")', re.I)
+USER_REQ_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
+NOISE_PREFIXES = ("你是 ", "请先只读", "【跨线", "[Cross-Track", "# AGENTS.md", "<user_instructions>")
 
 BUILTIN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("rule_mandate", re.compile(r"(定成规范|全局规范|全局规则|以后都|以后不要|永久生效|always do|make this a rule|never do this again|from now on)", re.I)),
     ("missed_check", re.compile(r"(没有先审查|没先查|忘了|漏了|又漏|已经做了|别盲目|you didn't check|forgot to|missed|already done)", re.I)),
-    ("receipt_loop", re.compile(r"(回执|闭环|交接|转发|搞混|混乱|receipt|handover|handoff|confusing)", re.I)),
+    ("receipt_loop", re.compile(r"(回执|闭环|交接|转发|搞混|混乱|来回传|receipt|handover|handoff|confusing)", re.I)),
     ("procrastination", re.compile(r"(不要.*以后|别.*选做|不要.*可做|立即执行|不要拖|don't defer|stop saying optional)", re.I)),
     ("ux_visual", re.compile(r"(抖动|溢出|错位|留白|宽屏|手机|太累|没倒计时|layout shift|overflow|misaligned|mobile)", re.I)),
     ("quality_risk", re.compile(r"(报错|泄漏|泄露|回滚|停机|重复|封号|拒审|403|502|leak|downtime|duplicate|blocked|rejected)", re.I)),
@@ -39,7 +37,7 @@ BUILTIN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 BUILTIN_LAYER_HINTS: dict[str, str] = {
     "rule_mandate": "Layer A / C or Personal Overlay",
     "missed_check": "Layer A / Playbook 02",
-    "receipt_loop": "Layer A / Playbook 01",
+    "receipt_loop": "Layer A / Playbook 01 / agentops-bus",
     "procrastination": "Layer A",
     "ux_visual": "Playbook 04",
     "quality_risk": "Playbook 03 / 05",
@@ -56,8 +54,12 @@ BUILTIN_REDACT_RULES: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+def get_home_dir() -> Path:
+    override = os.environ.get("AGENT_OPS_OS_HOME", "").strip()
+    return Path(override).expanduser() if override else (Path.home() / ".agent-ops-os")
+
+
 def init_profile(home_dir: Path) -> int:
-    """Create personal evolution config and overlay templates without overwriting existing files."""
     local_rules = home_dir / "local-rules"
     pairs = [
         (TEMPLATES_DIR / "evolution-profile.example.json", home_dir / "profile.json"),
@@ -91,7 +93,6 @@ def compile_patterns(profile: dict) -> tuple[list[tuple[str, re.Pattern[str]]], 
     hints = dict(BUILTIN_LAYER_HINTS)
     if profile.get("include_builtin_patterns", True):
         patterns.extend(BUILTIN_PATTERNS)
-
     for entry in profile.get("custom_signal_patterns", []):
         if not isinstance(entry, dict):
             continue
@@ -109,7 +110,7 @@ def compile_patterns(profile: dict) -> tuple[list[tuple[str, re.Pattern[str]]], 
             try:
                 patterns.append((name, re.compile(pat_str, re.I)))
             except re.error as exc:
-                print(f"[warn] Skipping invalid regex in profile '{name}[{idx}]': {exc}", file=sys.stderr)
+                print(f"[warn] Skipping invalid regex '{name}[{idx}]': {exc}", file=sys.stderr)
     return patterns, hints
 
 
@@ -130,10 +131,9 @@ def compile_redactions(profile: dict) -> list[tuple[re.Pattern[str], str]]:
 
 
 def redact(text: str, rules: list[tuple[re.Pattern[str], str]]) -> str:
-    out = text.replace("\r", " ").replace("\n", " ").strip()
+    out = re.sub(r"\s+", " ", text).strip()
     for pat, repl in rules:
         out = pat.sub(repl, out)
-    out = re.sub(r"\s+", " ", out)
     return out[:180]
 
 
@@ -180,29 +180,53 @@ def discover_sources(extra_paths: list[str], include_builtin_sources: bool = Tru
     return sorted(sources, key=lambda x: str(x[1]))
 
 
+def flatten_content(val) -> str:
+    if isinstance(val, str):
+        return val
+    if isinstance(val, list):
+        parts: list[str] = []
+        for x in val:
+            if isinstance(x, dict):
+                t = x.get("text")
+                if isinstance(t, str):
+                    parts.append(t)
+        return " ".join(parts)
+    return ""
+
+
 def extract_user_text(source_type: str, obj: dict) -> str:
     if not isinstance(obj, dict):
         return ""
+    raw = ""
     if source_type == "antigravity":
-        role = str(obj.get("role", obj.get("type", ""))).lower()
-        if "user" in role:
-            val = obj.get("content") or obj.get("text") or obj.get("message") or ""
-            if isinstance(val, str):
-                return val
-            if isinstance(val, list):
-                return " ".join(str(x.get("text", "")) for x in val if isinstance(x, dict))
-    else:
+        if obj.get("type") == "USER_INPUT" or "user" in str(obj.get("role", "")).lower():
+            raw = flatten_content(obj.get("content") or obj.get("text") or obj.get("message") or "")
+    elif source_type == "codex":
+        pl = obj.get("payload") if isinstance(obj.get("payload"), dict) else obj
+        if str(pl.get("role", "")).lower() == "user":
+            raw = flatten_content(pl.get("content", ""))
+    elif source_type == "claude-code":
         if str(obj.get("type", "")).lower() == "user" or str(obj.get("role", "")).lower() == "user":
             msg = obj.get("message", obj.get("content", ""))
-            if isinstance(msg, str):
-                return msg
-            if isinstance(msg, dict):
-                c = msg.get("content", "")
-                if isinstance(c, str):
-                    return c
-                if isinstance(c, list):
-                    return " ".join(str(x.get("text", "")) for x in c if isinstance(x, dict))
-    return ""
+            raw = flatten_content(msg.get("content", "") if isinstance(msg, dict) else msg)
+    else:
+        if obj.get("type") == "USER_INPUT":
+            raw = flatten_content(obj.get("content", ""))
+        else:
+            pl = obj.get("payload") if isinstance(obj.get("payload"), dict) else obj
+            if str(pl.get("role", "")).lower() == "user" or str(obj.get("type", "")).lower() == "user":
+                msg = pl.get("message", pl.get("content", ""))
+                raw = flatten_content(msg.get("content", "") if isinstance(msg, dict) else msg)
+
+    if not raw:
+        return ""
+    m = USER_REQ_RE.search(raw)
+    if m:
+        raw = m.group(1)
+    raw = raw.strip()
+    if "<CONTEXT_SUMMARY>" in raw or any(raw.startswith(pfx) for pfx in NOISE_PREFIXES):
+        return ""
+    return raw
 
 
 def load_state(state_file: Path) -> dict[str, int]:
@@ -226,13 +250,14 @@ def save_state(state_file: Path, offsets: dict[str, int]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Incrementally mine local agent logs for personal or universal evolution candidates."
+        description="Incrementally stream local agent logs for personal or universal evolution candidates."
     )
     parser.add_argument("--init-profile", action="store_true", help="Initialize ~/.agent-ops-os/profile.json and local overlays safely.")
     parser.add_argument("--profile", default="", help="Optional explicit path to profile.json.")
     parser.add_argument("--dry-run", action="store_true", help="Scan without updating cursor or writing report.")
     parser.add_argument("--since-days", type=int, default=None, help="Only inspect files modified in the last N days on first run.")
-    parser.add_argument("--only-extra", action="store_true", help="Scan only extra_log_paths from profile.json (skip built-in client dirs).")
+    parser.add_argument("--only-extra", action="store_true", help="Scan only extra_log_paths from profile.json.")
+    parser.add_argument("--max-mb-per-file", type=int, default=32, help="Bounded incremental tail window per file (MB).")
     args = parser.parse_args()
 
     home_dir = get_home_dir()
@@ -247,6 +272,7 @@ def main() -> int:
 
     since_days = args.since_days if args.since_days is not None else int(profile.get("since_days", 7))
     min_convs = max(1, int(profile.get("min_distinct_conversations", 2)))
+    max_bytes = max(1, args.max_mb_per_file) * 1024 * 1024
     patterns, layer_hints = compile_patterns(profile)
     redact_rules = compile_redactions(profile)
     extra_paths = profile.get("extra_log_paths", []) if isinstance(profile.get("extra_log_paths"), list) else []
@@ -273,38 +299,40 @@ def main() -> int:
             continue
         if st.st_size <= prev_off:
             continue
+        start_off = prev_off
+        if st.st_size - start_off > max_bytes:
+            # Skip to bounded tail window and advance past the partial line
+            start_off = st.st_size - max_bytes
         scanned_files += 1
         conv_id = path.parent.parent.parent.name if stype == "antigravity" else path.stem
         try:
             with path.open("rb") as f:
-                f.seek(prev_off)
-                chunk = f.read()
+                f.seek(start_off)
+                if start_off > prev_off:
+                    f.readline()  # discard partial first line
+                for raw_line in f:
+                    if not USER_LINE_HINT.search(raw_line):
+                        continue
+                    scanned_lines += 1
+                    try:
+                        obj = json.loads(raw_line.decode("utf-8", errors="ignore"))
+                    except json.JSONDecodeError:
+                        continue
+                    user_text = extract_user_text(stype, obj)
+                    if not user_text or len(user_text) < 4:
+                        continue
+                    matched_cats: set[str] = set()
+                    for cat, pat in patterns:
+                        if cat in matched_cats:
+                            continue
+                        if pat.search(user_text):
+                            matched_cats.add(cat)
+                            cat_convs[cat].add(f"{stype}:{conv_id[:12]}")
+                            if len(cat_samples[cat]) < 3:
+                                cat_samples[cat].append(redact(user_text, redact_rules))
                 new_offsets[key] = f.tell()
         except OSError:
             continue
-        for raw_line in chunk.decode("utf-8", errors="ignore").splitlines():
-            raw_line = raw_line.strip()
-            if not raw_line:
-                continue
-            scanned_lines += 1
-            try:
-                obj = json.loads(raw_line)
-            except json.JSONDecodeError:
-                continue
-            user_text = extract_user_text(stype, obj)
-            if not user_text or len(user_text) < 4:
-                continue
-            if "<CONTEXT_SUMMARY>" in user_text:
-                continue
-            matched_cats: set[str] = set()
-            for cat, pat in patterns:
-                if cat in matched_cats:
-                    continue
-                if pat.search(user_text):
-                    matched_cats.add(cat)
-                    cat_convs[cat].add(f"{stype}:{conv_id[:12]}")
-                    if len(cat_samples[cat]) < 3:
-                        cat_samples[cat].append(redact(user_text, redact_rules))
 
     today = datetime.date.today().isoformat()
     lines = [
@@ -313,7 +341,7 @@ def main() -> int:
         f"- Profile loaded: `{profile_path}` ({'yes' if profile_loaded else 'defaults'})",
         f"- Source files discovered: `{len(sources)}`",
         f"- Incremental files scanned (last {since_days}d or updated): `{scanned_files}`",
-        f"- New log lines scanned: `{scanned_lines}`",
+        f"- Candidate user-input lines parsed (streamed): `{scanned_lines}`",
         f"- Promotion threshold: `>= {min_convs}` distinct conversations",
         "",
         "> All samples below are locally redacted. Review before adding personal habits to",

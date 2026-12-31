@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Project lifecycle orchestrator for AgentOps OS: init, refactor, and spawn.
+"""Project lifecycle orchestrator for AgentOps OS: init, refactor, spawn, and doctor.
+
+Supports ALL project types (web, mobile, desktop, game, backend, cli) via 3 presets:
+  - minimal     : Coordinator + Dev only (scripts, CLI, libraries, solo tools)
+  - engineering : Coordinator + Dev + on-demand Debug/Infra/Feature (apps, games, APIs)
+  - full-ops    : Full commercial topology (+ Ops/SEO/Dist/Ads/Mail on demand)
 
 Enforces one golden rule across both greenfield and legacy projects:
-  Coordinator comes first; every other track conversation is spawned by Coordinator.
-
-On Antigravity (when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are present),
-uses local ConversationService Connect HTTP+JSON APIs to organize tracks directly.
-On other clients (Claude Code, Codex, Cursor, Gemini CLI, Universal), generates the
-same governance files plus copy-paste 6-element starter/calibration prompt cards under
-.local/bootstrap-prompts/.
+  Coordinator comes first; every other track conversation is created by Coordinator.
 
 Safety invariant: NEVER calls DeleteConversation. Legacy cleanup uses reversible
 archiving only (UpdateConversation annotations.archived = true).
+
+Pure Python 3 standard library; works both inside the cloned repo and bundled
+standalone inside skills/agentops-init/scripts/.
 """
 
 from __future__ import annotations
@@ -34,18 +36,51 @@ UNIQUE_ROLES = {"coordinator", "dev", "debug", "ops", "seo", "dist", "ads", "mai
 PINNED_ROLES = {"coordinator", "dev"}
 ARCHIVE_ACTIONS = {"ARCHIVE_DUPLICATE", "ARCHIVE_UNMATCHED", "ARCHIVE"}
 
+PRESET_ROLES = {
+    "minimal": {"coordinator", "dev"},
+    "engineering": {"coordinator", "dev", "debug", "infra", "feature"},
+    "full-ops": {"coordinator", "dev", "debug", "ops", "seo", "dist", "ads", "mail", "infra", "feature"},
+}
+
+APP_TYPE_CHECKLIST = {
+    "web": (
+        "Responsive 2560/1440/768/375px, light/dark themes, CLS <= 0.01, zero Console/CSP errors",
+        "桌面 2560/1440、平板 768、手机 375px 浅暗双主题、零抖动（CLS <= 0.01）、零控制台报错",
+    ),
+    "mobile": (
+        "iOS/Android safe areas & notches, cold-start/offline states, >=16px inputs, real-device smoke",
+        "iOS/Android 安全区与刘海适配、冷启动/断网弱网态、真机手势与输入防缩放",
+    ),
+    "desktop": (
+        "Window resize & HiDPI scaling, OS permissions, tray/shortcut behavior, clean installer upgrade",
+        "窗口缩放与 HiDPI、系统权限弹窗、托盘与快捷键、安装包覆盖升级不丢配置",
+    ),
+    "game": (
+        "Stable frame pacing, save-game backward compatibility, aspect-ratio safe zones, input/audio sanity",
+        "帧率稳定性、存档向后兼容、不同分辨率安全区、手柄/键鼠输入与音频回归",
+    ),
+    "backend": (
+        "Bounded timeouts, migrations expand-first, -race/unit tests, zero-downtime swap, client fan-out checklist",
+        "有界超时、增量先扩列 DDL、单测与并发竞争检测、零停机切流、消费端契约扇出清单",
+    ),
+    "cli": (
+        "Deterministic exit codes, --help/--dry-run safety, cross-OS paths, SemVer compatibility",
+        "确定性退出码、--help 与 --dry-run 干跑保护、跨平台路径兼容、SemVer 契约不破坏",
+    ),
+}
+
 ROLES: dict[str, dict] = {
     "coordinator": {
         "zh_tag": "【总控】",
         "zh_title": "【总控】全局调度与复审",
-        "zh_duty": "统筹排期、唯一建线权、跨线需求编号、高风险方案终审与看板维护",
-        "zh_scope": "可读写 .local/control-tower.md、规则文档与各分线调度；唯一允许创建其他分线的角色",
+        "zh_duty": "统筹排期、唯一建线权、工单编号、高风险方案终审与看板维护",
+        "zh_scope": "可读写 .local/control-tower.md 与 .local/bus/；唯一允许创建其他分线的角色",
         "zh_redline": "不绕过开发线直接修改主仓业务代码或部署生产；不凭口头摘要盲签放行",
-        "zh_kpi": "跨线零撞车、高风险变更 100% 经过双盲互审、待办与线上真态 0 滞后",
+        "zh_kpi": "跨线零撞车、高风险变更 100% 经过双盲互审、未闭环工单实时清零",
         "en_tag": "[Coordinator]",
         "en_title": "[Coordinator] Global Scheduling & Review",
-        "en_duty": "Scheduling, sole track-creation authority, request IDs, final reviews, and control tower",
-        "en_scope": "Manage .local/control-tower.md, rules, and cross-track coordination; sole creator of new tracks",
+        "en_duty": "Scheduling, sole track-creation authority, ticket IDs, final reviews, and control tower",
+        "en_scope": "Manage .local/control-tower.md and .local/bus/; sole creator of new tracks",
         "en_redline": "Never bypass Dev to edit app code or deploy; never approve without checking evidence",
         "en_kpi": "Zero track collisions, 100% dual review on risky changes, live-accurate ledger",
         "model": "pro",
@@ -55,19 +90,22 @@ ROLES: dict[str, dict] = {
     "dev": {
         "zh_tag": "【开发】",
         "zh_title": "【开发】写代码与上线",
-        "zh_duty": "主仓库唯一写权与生产发版权，负责评审、编码、自测、构建与零停机上线",
+        "zh_duty": "主仓库唯一写权与发版权，负责评审、编码、自测、构建与零停机上线",
         "zh_scope": "仅本线可直接修改主仓源码、执行测试与部署脚本、输出三态交付回执",
         "zh_redline": "不跳过 git fetch 与现况核查；不强推覆盖他人提交；无授权不触碰付费生产操作；不擅自另开分线",
-        "zh_kpi": "零回归上线、零停机发布、全部交付带验证证据与主动回执",
+        "zh_kpi": "零回归上线、零停机发布、全部交付带验证证据与工单回执",
         "en_tag": "[Dev]",
         "en_title": "[Dev] Code & Releases",
-        "en_duty": "Sole write owner for main repo and production releases; coding, tests, zero-downtime swaps",
+        "en_duty": "Sole write owner for main repo and releases; coding, tests, zero-downtime swaps",
         "en_scope": "Edit main repo source, run tests/builds/deploy scripts, emit 3-state delivery receipts",
         "en_redline": "Never skip git fetch or live-code audit; never force-push; no unapproved paid calls or spawning tracks",
         "en_kpi": "Zero-regression releases, zero-downtime swaps, evidence-backed return receipts",
         "model": "pro",
         "pinned": True,
-        "keywords": ["开发", "写代码", "上线", "代码", "重构", "后端", "前端", "dev", "code", "release", "build", "backend", "frontend", "refactor", "implement", "feature fix"],
+        "keywords": [
+            "开发", "布署", "部署", "写代码", "上线", "代码", "重构", "后端", "前端", "脚本", "客户端", "游戏",
+            "dev", "code", "release", "build", "backend", "frontend", "refactor", "implement", "deploy",
+        ],
     },
     "debug": {
         "zh_tag": "【排障】",
@@ -84,7 +122,7 @@ ROLES: dict[str, dict] = {
         "en_kpi": "Verified first-pass root causes and actionable handoff tickets",
         "model": "pro",
         "pinned": False,
-        "keywords": ["排障", "查错", "工单", "报错", "故障", "bug", "debug", "incident", "triage", "outage", "error", "log"],
+        "keywords": ["排障", "排查", "查错", "工单", "报错", "失败", "故障", "bug", "debug", "incident", "triage", "outage", "error", "log"],
     },
     "ops": {
         "zh_tag": "【运营】",
@@ -118,7 +156,7 @@ ROLES: dict[str, dict] = {
         "en_kpi": "Healthy indexing and compounding organic/AI citations",
         "model": "flash",
         "pinned": False,
-        "keywords": ["搜索", "seo", "geo", "站长", "收录", "索引", "文章", "博客", "公众号", "search console", "sitemap", "blog", "content"],
+        "keywords": ["搜索", "seo", "geo", "站长", "收录", "索引", "文章", "博客", "公众号", "官网", "search console", "sitemap", "blog", "content"],
     },
     "dist": {
         "zh_tag": "【渠道】",
@@ -135,18 +173,18 @@ ROLES: dict[str, dict] = {
         "en_kpi": "Verified high-intent listings and measurable referral conversion",
         "model": "flash",
         "pinned": False,
-        "keywords": ["渠道", "目录", "开源", "外链", "directory", "distribution", "outreach", "listing", "launch", "pr", "awesome"],
+        "keywords": ["渠道", "目录", "投稿", "开源", "外链", "directory", "distribution", "outreach", "listing", "launch", "pr", "awesome"],
     },
     "ads": {
         "zh_tag": "【广告】",
         "zh_title": "【广告】投放与归因复盘",
-        "zh_duty": "付费广告账户分析、搜索词清洗、政策审校与 ROI 止损复盘",
+        "zh_duty": "付费广告账户分析、搜索词清洗、政策审校与每日止损复盘",
         "zh_scope": "只读诊断广告数据与获批范围内的素材/否定词调整方案",
-        "zh_redline": "严禁未授权新增日预算或乱动稳定学习期系列；敏感期严禁盲加扩展",
+        "zh_redline": "严禁未授权新增日预算或乱动稳定学习期系列；多日计划必查每日数据止损",
         "zh_kpi": "CPA 受控、零政策拒审风险、真实付费转化正 ROI",
         "en_tag": "[Ads]",
         "en_title": "[Ads] Paid Acquisition & ROI",
-        "en_duty": "Ad diagnostics, search-term hygiene, policy checks, and ROI pacing",
+        "en_duty": "Ad diagnostics, search-term hygiene, policy checks, and daily stop-loss pacing",
         "en_scope": "Read-only campaign analysis and approved copy/negative-keyword plans",
         "en_redline": "No unapproved budget hikes or disturbing stable learning phases",
         "en_kpi": "Controlled CPA, zero policy suspensions, positive ROAS",
@@ -221,7 +259,45 @@ def run_git(project_dir: Path, args: list[str]) -> str:
         return ""
 
 
-def inspect_workspace(project_dir: Path) -> dict:
+def detect_app_type(project_dir: Path) -> str:
+    # Game engines first
+    if (project_dir / "ProjectSettings" / "ProjectVersion.txt").exists() or (project_dir / "project.godot").exists():
+        return "game"
+    if list(project_dir.glob("*.uproject")):
+        return "game"
+    # Mobile apps
+    if (project_dir / "pubspec.yaml").exists():
+        return "mobile"
+    if (project_dir / "ios").is_dir() and (project_dir / "android").is_dir():
+        return "mobile"
+    pkg_json = project_dir / "package.json"
+    pkg_text = pkg_json.read_text(encoding="utf-8", errors="ignore").lower() if pkg_json.exists() else ""
+    if '"react-native"' in pkg_text or '"expo"' in pkg_text:
+        return "mobile"
+    # Desktop apps
+    if (project_dir / "src-tauri").is_dir() or '"electron"' in pkg_text or '"@tauri-apps/' in pkg_text:
+        return "desktop"
+    # Web apps
+    web_markers = ["next.config.js", "next.config.mjs", "next.config.ts", "vite.config.ts", "vite.config.js", "rsbuild.config.ts", "nuxt.config.ts", "index.html"]
+    if any((project_dir / m).exists() for m in web_markers):
+        return "web"
+    if any(k in pkg_text for k in ('"next"', '"react"', '"vue"', '"svelte"', '"astro"')):
+        return "web"
+    # Backend services
+    if any((project_dir / m).exists() for m in ["go.mod", "pom.xml", "build.gradle", "Dockerfile", "compose.yaml", "docker-compose.yml"]):
+        return "backend"
+    if (project_dir / "Cargo.toml").exists() or (project_dir / "pyproject.toml").exists():
+        return "cli"
+    return "cli"
+
+
+def default_preset_for_type(app_type: str) -> str:
+    if app_type == "cli":
+        return "minimal"
+    return "engineering"
+
+
+def inspect_workspace(project_dir: Path, app_type_override: str = "auto") -> dict:
     stack: list[str] = []
     markers = [
         ("package.json", "Node.js / JS / TS"),
@@ -231,11 +307,13 @@ def inspect_workspace(project_dir: Path) -> dict:
         ("requirements.txt", "Python"),
         ("Cargo.toml", "Rust"),
         ("pom.xml", "Java / Maven"),
+        ("pubspec.yaml", "Flutter / Dart"),
+        ("project.godot", "Godot"),
+        ("ProjectSettings/ProjectVersion.txt", "Unity"),
+        ("src-tauri/tauri.conf.json", "Tauri"),
         ("Dockerfile", "Docker"),
         ("compose.yaml", "Docker Compose"),
         ("docker-compose.yml", "Docker Compose"),
-        ("wrangler.jsonc", "Cloudflare Workers"),
-        ("wrangler.toml", "Cloudflare Workers"),
     ]
     for fname, label in markers:
         if (project_dir / fname).exists() and label not in stack:
@@ -247,6 +325,7 @@ def inspect_workspace(project_dir: Path) -> dict:
         "GEMINI.md",
         "DESIGN.md",
         ".cursor/rules",
+        ".clinerules",
         ".local/control-tower.md",
         ".local/evolution-local.md",
         ".gitignore",
@@ -257,10 +336,12 @@ def inspect_workspace(project_dir: Path) -> dict:
     head_sha = run_git(project_dir, ["rev-parse", "--short", "HEAD"]) if is_git else ""
     worktrees = run_git(project_dir, ["worktree", "list", "--porcelain"]) if is_git else ""
     wt_count = len([ln for ln in worktrees.splitlines() if ln.startswith("worktree ")]) if worktrees else 0
+    detected = detect_app_type(project_dir) if app_type_override == "auto" else app_type_override
 
     return {
         "name": project_dir.name or "project",
         "path": str(project_dir),
+        "app_type": detected,
         "is_git": is_git,
         "branch": branch or "(none)",
         "head_sha": head_sha or "(no commit)",
@@ -277,19 +358,19 @@ def role_title(role: str, lang: str, slug: str = "") -> str:
     return tpl.format(slug=clean_slug)
 
 
-def build_starter_prompt(role: str, lang: str, info: dict, slug: str = "") -> str:
+def build_starter_prompt(role: str, lang: str, info: dict, preset: str, slug: str = "") -> str:
     spec = ROLES[role]
     title = role_title(role, lang, slug)
     stack_str = ", ".join(info["stack"])
-    baseline = f"分支 `{info['branch']}` @ `{info['head_sha']}`，技术栈：{stack_str}" if lang == "zh" else f"branch `{info['branch']}` @ `{info['head_sha']}`, stack: {stack_str}"
+    check_en, check_zh = APP_TYPE_CHECKLIST[info["app_type"]]
     if lang == "zh":
         return "\n".join(
             [
                 f"1. 规范角色名与核心 KPI：{title}；终局目标：{spec['zh_kpi']}。",
                 f"2. 权限与禁碰红线：{spec['zh_scope']}；严禁：{spec['zh_redline']}。",
-                f"3. 必读事实源：先读取项目 `{info['name']}` 根目录 `AGENTS.md`（如有 `DESIGN.md` 一并读取）与 `.local/control-tower.md`。",
-                f"4. 首期交接基线：{baseline}。请以实时源码、Git 与线上真态为准，不轻信旧摘要。",
-                "5. 跨线交接与回执规范：提示词上方附直达链接 + 时机 + 单号，首行带固定票据头；接单必先独立审核；办完或遇阻必主动输出回执块并更新 `.local/control-tower.md`。",
+                f"3. 必读事实源：先读取项目 `{info['name']}`（类型：`{info['app_type']}`，预设：`{preset}`）根目录 `AGENTS.md`（如有 `DESIGN.md` 一并读取）与 `.local/control-tower.md`。",
+                f"4. 首期基线与验收重点：分支 `{info['branch']}` @ `{info['head_sha']}`，技术栈：{stack_str}；本类型必查：{check_zh}。",
+                "5. 工单闭环规范：优先用 `ticket_bus.py` 走 `.local/bus/REQ-XX.json`（Antigravity 下自动直推，无需手动长粘贴）；接单必先独立审核；办完或遇阻必发回执。",
                 "6. 开场动作：先读取上述文件核查真态，用三段简明汇报（做了什么 / 接下来该做什么 / 需要你配合做什么）确认接管范围；本轮不擅自改代码或外发。",
             ]
         )
@@ -297,35 +378,35 @@ def build_starter_prompt(role: str, lang: str, info: dict, slug: str = "") -> st
         [
             f"1. Role & KPI: {title}; north-star outcome: {spec['en_kpi']}.",
             f"2. Scope & red lines: {spec['en_scope']}; never: {spec['en_redline']}.",
-            f"3. Source of truth: Read `AGENTS.md` (plus `DESIGN.md` if present) and `.local/control-tower.md` inside `{info['name']}` first.",
-            f"4. Baseline handover: {baseline}. Verify live git, source, and runtime state instead of trusting stale summaries.",
-            "5. Ticket & receipt protocol: Put direct link + timing + ID above handover blocks and a fixed ticket header on line 1; audit every handover before editing; emit a return receipt and update `.local/control-tower.md` on completion or blocker.",
-            "6. Opening step: Read the files above, verify live state, and reply with a 3-part summary (What was done / What comes next / What needs your input) confirming scope; do not edit code or trigger external actions yet.",
+            f"3. Source of truth: Read `AGENTS.md` (plus `DESIGN.md` if present) and `.local/control-tower.md` in `{info['name']}` (type: `{info['app_type']}`, preset: `{preset}`).",
+            f"4. Baseline & quality bar: branch `{info['branch']}` @ `{info['head_sha']}`, stack: {stack_str}; focus: {check_en}.",
+            "5. Ticket & receipt loop: Prefer `ticket_bus.py` (`.local/bus/REQ-XX.json` with auto-push when `agentapi` is available); audit live code before editing; emit return receipt on completion or blocker.",
+            "6. Opening step: Read the files above, verify live state, and reply with a 3-part summary (What was done / What comes next / What needs your input) confirming scope; do not edit code or send external actions yet.",
         ]
     )
 
 
-def build_calibration_prompt(role: str, conv_title: str, lang: str, info: dict) -> str:
+def build_calibration_prompt(role: str, conv_title: str, lang: str, info: dict, preset: str) -> str:
     spec = ROLES[role]
     target_title = role_title(role, lang)
     if lang == "zh":
         return "\n".join(
             [
-                f"【角色校准｜重构接管】请将本对话（原名：{conv_title}）正式切换为 `{target_title}`。",
+                f"【角色校准｜重构接管】请将本对话（原名：{conv_title}）正式切换为 `{target_title}`（项目类型：`{info['app_type']}`，预设：`{preset}`）。",
                 f"1. 新职责与终局 KPI：{spec['zh_duty']}；目标：{spec['zh_kpi']}。",
                 f"2. 权限与禁碰红线：{spec['zh_scope']}；严禁：{spec['zh_redline']}。",
                 f"3. 立即核实真态：重读项目 `{info['name']}` 下的 `AGENTS.md` 与 `.local/control-tower.md`（当前基线 `{info['branch']}` @ `{info['head_sha']}`）。",
-                "4. 历史衔接：保留本对话既有上下文，但仅在以上新边界内继续工作；如有未结事项，先查最新代码/看板确认是否已由其他分线落地。",
+                "4. 历史衔接：保留本对话既有上下文，但仅在以上新边界内继续工作；如有未结事项，先查最新代码/看板/.local/bus/ 确认是否已由其他分线落地。",
                 "5. 回复要求：用三段简明汇报确认新角色接管、列出仍待办的真实事项，以及是否需要交接回执。",
             ]
         )
     return "\n".join(
         [
-            f"[Role Calibration | Legacy Refactor] Transition this conversation (previously: {conv_title}) into `{target_title}`.",
+            f"[Role Calibration | Legacy Refactor] Transition this conversation (previously: {conv_title}) into `{target_title}` (type: `{info['app_type']}`, preset: `{preset}`).",
             f"1. New duty & KPI: {spec['en_duty']}; target: {spec['en_kpi']}.",
             f"2. Scope & red lines: {spec['en_scope']}; never: {spec['en_redline']}.",
             f"3. Re-verify live truth: Re-read `AGENTS.md` and `.local/control-tower.md` in `{info['name']}` (baseline `{info['branch']}` @ `{info['head_sha']}`).",
-            "4. Continuity: Preserve prior context but stay strictly inside your new scope; check whether older pending items were already finished elsewhere.",
+            "4. Continuity: Preserve prior context but stay strictly inside your new scope; check git and `.local/bus/` for already-completed items.",
             "5. Reply: Respond with a 3-part summary confirming takeover, listing verified open items, and noting any required return receipts.",
         ]
     )
@@ -380,32 +461,15 @@ class ConversationClient:
                 break
         return all_items
 
-    def get_conversation(self, conv_id: str) -> dict | None:
-        if not conv_id:
-            return None
-        try:
-            resp = self._call("GetConversation", {"conversationId": conv_id})
-            return resp.get("conversation") or resp or None
-        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError):
-            return None
-
     def create_conversation(self, title: str, model: str, tags: list[str], prompt: str) -> dict:
-        body: dict = {
-            "title": title,
-            "model": model,
-            "tags": tags,
-            "prompt": [{"text": prompt}],
-        }
+        body: dict = {"title": title, "model": model, "tags": tags, "prompt": [{"text": prompt}]}
         if self.project_id:
             body["projectId"] = self.project_id
         resp = self._call("CreateConversation", body)
         return resp.get("conversation", resp)
 
     def update_conversation(self, conv_id: str, annotations: dict) -> dict:
-        resp = self._call(
-            "UpdateConversation",
-            {"conversationId": conv_id, "annotations": annotations},
-        )
+        resp = self._call("UpdateConversation", {"conversationId": conv_id, "annotations": annotations})
         return resp.get("conversation", resp)
 
 
@@ -423,7 +487,6 @@ def conv_update_time(conv: dict) -> str:
 
 def classify_conversation(conv: dict) -> str | None:
     text = f"{conv_display_title(conv)} {(conv.get('state') or {}).get('summary', '')}".lower()
-    # Exact standard prefix match first
     for r, spec in ROLES.items():
         if r == "feature":
             if "【特性·" in text or "[feature-" in text:
@@ -431,7 +494,6 @@ def classify_conversation(conv: dict) -> str | None:
             continue
         if spec["zh_tag"].lower() in text or spec["en_tag"].lower() in text:
             return r
-    # Heuristic keyword match across role order
     for r in ["coordinator", "debug", "ads", "seo", "mail", "dist", "infra", "ops", "dev", "feature"]:
         for kw in ROLES[r]["keywords"]:
             if kw.lower() in text:
@@ -454,20 +516,27 @@ def ensure_gitignore_local(project_dir: Path, dry_run: bool) -> str:
     return "created (.local/)"
 
 
-def ensure_agents_md(project_dir: Path, info: dict, lang: str, dry_run: bool) -> str:
+def ensure_agents_md(project_dir: Path, info: dict, lang: str, preset: str, dry_run: bool) -> str:
     target = project_dir / "AGENTS.md"
     marker = "AgentOps OS"
+    check_en, check_zh = APP_TYPE_CHECKLIST[info["app_type"]]
     snippet_zh = (
-        "\n\n## AgentOps OS 多线协作治理\n\n"
-        "- 本项目采用 **总控唯一建线** 制：仅 `【总控】` 负责调度、终审、建册与增开新分线；`【开发】` 独占主仓写权与生产发版权。\n"
-        "- 共享状态与花名册见 `.local/control-tower.md`（不入 Git）；私有复盘记录见 `.local/evolution-local.md`。\n"
-        "- 接单必先 `git fetch` 并查实时源码/配置抓暗坑；办完或遇阻必须输出带直达链接的回执并更新看板。\n"
+        f"\n\n## AgentOps OS 多线协作治理（type={info['app_type']}, preset={preset}）\n\n"
+        "- **四区目录防打架（优先顺序）**：`Zone 4 (.local/) > Zone 3 (.agentops/rules/ & AGENTS.md) > Zone 2 (~/.agent-ops-os/local-rules/) > Zone 1 (Global OS)`；安全底线在任何分区均不可降级。\n"
+        "- **本项目自定义规范**：统一写进 `.agentops/rules/project-rules.md`（入 Git 团队共享）；本文件仅作薄索引，**严禁整段粘贴全局总纲正文**。\n"
+        "- **总控唯一建线**：仅 `【总控】` 负责调度、终审、建册与增开新分线；`【开发】` 独占主仓写权与发版权。\n"
+        "- 共享看板见 `.local/control-tower.md`，跨线工单状态机见 `.local/bus/REQ-XX.json`（均已加入 `.gitignore`）。\n"
+        f"- 接单必先 `git fetch` 并查实时源码/配置；验收重点：{check_zh}。\n"
+        "- 代码确认推翻重来时彻底删除旧死码（Git 留史）；对话与生产数据一律可逆归档/备份，严禁静默硬删。\n"
     )
     snippet_en = (
-        "\n\n## AgentOps OS Multi-Track Governance\n\n"
-        "- **Coordinator creates all tracks**: Only `[Coordinator]` schedules, reviews, maintains the ledger, and spawns new tracks; `[Dev]` holds sole write ownership over the main repo and deploys.\n"
-        "- Shared track roster and request ledger live in `.local/control-tower.md` (gitignored); private lessons live in `.local/evolution-local.md`.\n"
-        "- Always audit live code and git state before editing; emit a direct-linked return receipt and sync the ledger on completion or blocker.\n"
+        f"\n\n## AgentOps OS Multi-Track Governance (type={info['app_type']}, preset={preset})\n\n"
+        "- **4-zone isolation (precedence)**: `Zone 4 (.local/) > Zone 3 (.agentops/rules/ & AGENTS.md) > Zone 2 (~/.agent-ops-os/local-rules/) > Zone 1 (Global OS)`; safety floors cannot be weakened.\n"
+        "- **Project custom rules**: Put team-shared rules inside `.agentops/rules/project-rules.md` (committed to Git). Keep this file as a thin index — **never paste the full global OS here**.\n"
+        "- **Coordinator creates all tracks**: Only `[Coordinator]` schedules, reviews, maintains the ledger, and spawns new tracks; `[Dev]` holds sole write ownership over the main repo and releases.\n"
+        "- Shared roster lives in `.local/control-tower.md`; ticket state machine lives in `.local/bus/REQ-XX.json` (gitignored).\n"
+        f"- Always `git fetch` and audit live code first; quality bar: {check_en}.\n"
+        "- Delete dead code cleanly once a rewrite is approved (Git keeps history); archive chats and back up data reversibly.\n"
     )
     if target.exists():
         raw = target.read_text(encoding="utf-8", errors="ignore")
@@ -480,10 +549,29 @@ def ensure_agents_md(project_dir: Path, info: dict, lang: str, dry_run: bool) ->
     if tpl.exists():
         content = tpl.read_text(encoding="utf-8").replace("<project-name>", info["name"])
     else:
-        content = f"# {info['name']} Project Rules\n" + (snippet_zh if lang == "zh" else snippet_en)
-    if marker not in content:
+        content = f"# {info['name']} Project Rules\n"
+    if marker not in content or ".agentops/rules/project-rules.md" not in content:
         content = content.rstrip() + (snippet_zh if lang == "zh" else snippet_en)
     if not dry_run:
+        target.write_text(content, encoding="utf-8", newline="\n")
+    return "created"
+
+
+def ensure_project_rules(project_dir: Path, info: dict, dry_run: bool) -> str:
+    target = project_dir / ".agentops" / "rules" / "project-rules.md"
+    if target.exists():
+        return "kept"
+    tpl = TEMPLATES_DIR / "project-rules.template.md"
+    if tpl.exists():
+        content = tpl.read_text(encoding="utf-8").replace("<stack>", ", ".join(info["stack"]))
+    else:
+        content = (
+            "# Project Custom Rules (`.agentops/rules/project-rules.md`)\n\n"
+            "> Zone 3 (team-shared, committed to Git). Precedence: Zone 4 (.local/) > Zone 3 > Zone 2 > Zone 1.\n"
+            "> Do not paste the global AgentOps OS core rules here.\n"
+        )
+    if not dry_run:
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8", newline="\n")
     return "created"
 
@@ -495,7 +583,7 @@ def ensure_design_md(project_dir: Path, info: dict, with_design: bool, dry_run: 
     if target.exists():
         return "kept"
     tpl = TEMPLATES_DIR / "project-DESIGN.md"
-    content = tpl.read_text(encoding="utf-8").replace("<project-name>", info["name"]) if tpl.exists() else f"# {info['name']} Design System\n"
+    content = tpl.read_text(encoding="utf-8").replace("<project-name>", info["name"]) if tpl.exists() else f"# {info['name']} Design System\n\nDefine brand tokens, typography, themes, and responsive layout invariants here.\n"
     if not dry_run:
         target.write_text(content, encoding="utf-8", newline="\n")
     return "created"
@@ -506,20 +594,21 @@ def ensure_evolution_local(project_dir: Path, dry_run: bool) -> str:
     if target.exists():
         return "kept"
     tpl = TEMPLATES_DIR / "evolution-local.template.md"
-    content = tpl.read_text(encoding="utf-8") if tpl.exists() else "# Local Private Evolution Log\n"
+    content = tpl.read_text(encoding="utf-8") if tpl.exists() else "# Local Private Evolution Log\n\n| ID | Date | Source | Lesson | Action | Status |\n| --- | --- | --- | --- | --- | --- |\n"
     if not dry_run:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8", newline="\n")
     return "created"
 
 
-def render_control_tower(info: dict, roster: list[dict], lang: str) -> str:
+def render_control_tower(info: dict, roster: list[dict], lang: str, preset: str) -> str:
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    check_en, check_zh = APP_TYPE_CHECKLIST[info["app_type"]]
     if lang == "zh":
         lines = [
             f"# {info['name']} 总控看板（`.local/control-tower.md`）",
             "",
-            f"> 最后同步：{now}（仅本地留存，已加入 `.gitignore`，严禁提交进仓库）",
+            f"> 最后同步：{now} ｜ 类型：`{info['app_type']}` ｜ 预设：`{preset}`（仅本地留存，不入 Git）",
             "",
             "## 1. 分线花名册（总控唯一建线）",
             "",
@@ -528,7 +617,7 @@ def render_control_tower(info: dict, roster: list[dict], lang: str) -> str:
         ]
         for row in roster:
             cid = row.get("id", "")
-            link = f"[点击直达](conversation://{cid})" if cid else "(待创建 / 手动会话)"
+            link = f"[点击直达](conversation://{cid})" if cid else "(待创建 / 跨端会话)"
             pin = "置顶" if row.get("pinned") else "常规"
             spec = ROLES[row["role"]]
             lines.append(f"| {row['title']} | {link} | {spec['zh_scope']} | {pin} | {row.get('status', 'active')} |")
@@ -537,16 +626,16 @@ def render_control_tower(info: dict, roster: list[dict], lang: str) -> str:
                 "",
                 "## 2. 实时工程基线",
                 "",
-                f"- 分支：`{info['branch']}`",
-                f"- 最新短 SHA：`{info['head_sha']}`",
+                f"- 分支：`{info['branch']}` @ `{info['head_sha']}`",
                 f"- 识别技术栈：{', '.join(info['stack'])}",
                 f"- Worktree 数量：`{info['worktree_count']}`",
+                f"- 类型验收重点：{check_zh}",
                 "",
                 "## 3. 全局共守红线",
                 "",
-                "- 唯一写入权：同一时间仅 `【开发】` 修改主仓与发布生产；仅 `【总控】` 增开新分线。",
-                "- 接单必先 `git fetch` 并实查最新源码与配置；办完或遇阻必主动回执并同步本看板。",
-                "- 老对话整理一律可逆归档，严禁未经确认永久删除。",
+                "- 唯一写入权：仅 `【开发】` 修改主仓与发版；仅 `【总控】` 增开新分线。",
+                "- 工单总线：优先通过 `ticket_bus.py` 走 `.local/bus/REQ-XX.json`（自动直推 + 状态机闭环）。",
+                "- 代码确认推翻重来删死码（Git 留史）；对话与生产数据一律可逆归档禁误删。",
                 "",
                 "## 4. 各分线独立进度",
                 "",
@@ -571,7 +660,7 @@ def render_control_tower(info: dict, roster: list[dict], lang: str) -> str:
     lines = [
         f"# {info['name']} Control Tower (`.local/control-tower.md`)",
         "",
-        f"> Last synced: {now} (local-only, gitignored; never commit)",
+        f"> Last synced: {now} | Type: `{info['app_type']}` | Preset: `{preset}` (local-only, gitignored)",
         "",
         "## 1. Track Roster (Coordinator Sole Creator)",
         "",
@@ -589,16 +678,16 @@ def render_control_tower(info: dict, roster: list[dict], lang: str) -> str:
             "",
             "## 2. Live Engineering Baseline",
             "",
-            f"- Branch: `{info['branch']}`",
-            f"- Head SHA: `{info['head_sha']}`",
+            f"- Branch: `{info['branch']}` @ `{info['head_sha']}`",
             f"- Detected stack: {', '.join(info['stack'])}",
             f"- Worktrees: `{info['worktree_count']}`",
+            f"- Type quality bar: {check_en}",
             "",
             "## 3. Shared Red Lines",
             "",
-            "- Single write owner: only `[Dev]` edits main repo and deploys; only `[Coordinator]` spawns new tracks.",
-            "- Always `git fetch` and inspect live code before editing; emit return receipts and sync this ledger.",
-            "- Archive retired tracks reversibly; never permanently delete without owner approval.",
+            "- Single write owner: only `[Dev]` edits main repo and releases; only `[Coordinator]` spawns tracks.",
+            "- Ticket bus: use `ticket_bus.py` (`.local/bus/REQ-XX.json`) for auto-push & deterministic closure.",
+            "- Delete dead code after approved rewrites (Git keeps history); archive chats reversibly.",
             "",
             "## 4. Per-Track Progress",
             "",
@@ -664,12 +753,17 @@ def append_roster_row(ct_path: Path, row: dict, lang: str) -> None:
     ct_path.write_text(raw, encoding="utf-8", newline="\n")
 
 
+def resolve_preset(requested: str, app_type: str) -> str:
+    return default_preset_for_type(app_type) if requested == "auto" else requested
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     project_dir = Path(args.project).resolve()
     if not project_dir.is_dir():
         raise SystemExit(f"Project directory does not exist: {project_dir}")
     dry_run = not args.apply
-    info = inspect_workspace(project_dir)
+    info = inspect_workspace(project_dir, args.type)
+    preset = resolve_preset(args.preset, info["app_type"])
     client = ConversationClient()
 
     active_convs: list[dict] = []
@@ -677,7 +771,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         try:
             active_convs = client.list_conversations()
         except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
-            print(f"[warn] Could not query ConversationService ({exc}); falling back to prompt-card mode.", file=sys.stderr)
+            print(f"[warn] Could not query ConversationService ({exc}); using prompt-card mode.", file=sys.stderr)
 
     legacy_hints = []
     if (project_dir / "AGENTS.md").exists():
@@ -687,20 +781,18 @@ def cmd_init(args: argparse.Namespace) -> int:
     if len(active_convs) > 1:
         legacy_hints.append(f"{len(active_convs)} active conversations")
     if legacy_hints:
-        print(
-            f"[hint] Existing project artifacts detected ({', '.join(legacy_hints)}). "
-            "Prefer `refactor` mode to audit and restructure cleanly without disturbing legacy chats."
-        )
+        print(f"[hint] Existing project artifacts detected ({', '.join(legacy_hints)}). Prefer `refactor` mode.")
 
     coord_title = role_title("coordinator", args.lang)
     dev_title = role_title("dev", args.lang)
-    coord_prompt = build_starter_prompt("coordinator", args.lang, info)
-    dev_prompt = build_starter_prompt("dev", args.lang, info)
+    coord_prompt = build_starter_prompt("coordinator", args.lang, info, preset)
+    dev_prompt = build_starter_prompt("dev", args.lang, info, preset)
 
-    print(f"Mode: init ({'DRY-RUN preview' if dry_run else 'APPLY'}) | Project: {info['name']} | Branch: {info['branch']} @ {info['head_sha']}")
+    print(f"Mode: init ({'DRY-RUN' if dry_run else 'APPLY'}) | Project: {info['name']} | Type: {info['app_type']} | Preset: {preset} | {info['branch']} @ {info['head_sha']}")
     print(f"ConversationService: {'connected' if client.available else 'offline (cross-IDE prompt-card mode)'}")
     print(f"  - .gitignore: {ensure_gitignore_local(project_dir, dry_run)}")
-    print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, dry_run)}")
+    print(f"  - .agentops/rules/project-rules.md: {ensure_project_rules(project_dir, info, dry_run)}")
+    print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, preset, dry_run)}")
     print(f"  - DESIGN.md: {ensure_design_md(project_dir, info, args.with_design, dry_run)}")
     print(f"  - .local/evolution-local.md: {ensure_evolution_local(project_dir, dry_run)}")
 
@@ -711,13 +803,13 @@ def cmd_init(args: argparse.Namespace) -> int:
         existing_dev = next((c for c in active_convs if classify_conversation(c) == "dev"), None)
 
         if coord_id:
-            print(f"  - Coordinator: upgrade & pin current conversation {coord_id} as '{coord_title}'")
+            print(f"  - Coordinator: upgrade & pin current {coord_id} as '{coord_title}'")
             if not dry_run:
                 client.update_conversation(coord_id, {"title": coord_title, "pinned": True})
             roster.append({"role": "coordinator", "title": coord_title, "id": coord_id, "pinned": True, "status": "active"})
         elif existing_coord:
             cid = str(existing_coord["id"])
-            print(f"  - Coordinator: reuse & pin existing {cid} as '{coord_title}'")
+            print(f"  - Coordinator: reuse & pin {cid} as '{coord_title}'")
             if not dry_run:
                 client.update_conversation(cid, {"title": coord_title, "pinned": True})
             roster.append({"role": "coordinator", "title": coord_title, "id": cid, "pinned": True, "status": "active"})
@@ -733,7 +825,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
         if existing_dev:
             did = str(existing_dev["id"])
-            print(f"  - Dev: reuse & pin existing {did} as '{dev_title}'")
+            print(f"  - Dev: reuse & pin {did} as '{dev_title}'")
             if not dry_run:
                 client.update_conversation(did, {"title": dev_title, "pinned": True})
             roster.append({"role": "dev", "title": dev_title, "id": did, "pinned": True, "status": "active"})
@@ -756,15 +848,14 @@ def cmd_init(args: argparse.Namespace) -> int:
     if ct_path.exists():
         print("  - .local/control-tower.md: kept (existing ledger preserved)")
     else:
-        ct_text = render_control_tower(info, roster, args.lang)
         if not dry_run:
             ct_path.parent.mkdir(parents=True, exist_ok=True)
-            ct_path.write_text(ct_text, encoding="utf-8", newline="\n")
+            ct_path.write_text(render_control_tower(info, roster, args.lang, preset), encoding="utf-8", newline="\n")
         print(f"  - .local/control-tower.md: {'would create' if dry_run else 'created'}")
 
     c_card = write_prompt_card(project_dir, "starter-coordinator.md", f"# {coord_title}\n\n```text\n{coord_prompt}\n```", dry_run)
     d_card = write_prompt_card(project_dir, "starter-dev.md", f"# {dev_title}\n\n```text\n{dev_prompt}\n```", dry_run)
-    print(f"  - Starter prompt cards: {c_card.name}, {d_card.name} ({'preview' if dry_run else 'written'})")
+    print(f"  - Starter prompt cards: {c_card.name}, {d_card.name}")
     if dry_run:
         print("\n[dry-run] No files or conversations were modified. Re-run with --apply to execute.")
     return 0
@@ -775,8 +866,10 @@ def build_refactor_plan(convs: list[dict], current_id: str, lang: str, archive_u
     claimed_unique: dict[str, str] = {}
     actions: list[dict] = []
 
-    # Current conversation gets first claim on coordinator if no coordinator prefix already exists
-    explicit_coord = next((c for c in sorted_convs if ROLES["coordinator"]["zh_tag"] in conv_display_title(c) or ROLES["coordinator"]["en_tag"].lower() in conv_display_title(c).lower()), None)
+    explicit_coord = next(
+        (c for c in sorted_convs if ROLES["coordinator"]["zh_tag"] in conv_display_title(c) or ROLES["coordinator"]["en_tag"].lower() in conv_display_title(c).lower()),
+        None,
+    )
     if current_id and explicit_coord is None:
         claimed_unique["coordinator"] = current_id
 
@@ -784,63 +877,30 @@ def build_refactor_plan(convs: list[dict], current_id: str, lang: str, archive_u
         cid = str(conv.get("id", ""))
         title = conv_display_title(conv)
         if cid == current_id and claimed_unique.get("coordinator") == current_id:
-            actions.append(
-                {
-                    "id": cid,
-                    "old_title": title,
-                    "role": "coordinator",
-                    "action": "PROMOTE_COORDINATOR",
-                    "new_title": role_title("coordinator", lang),
-                    "pinned": True,
-                    "reason": "Current orchestration conversation promoted to Coordinator",
-                }
-            )
+            actions.append({"id": cid, "old_title": title, "role": "coordinator", "action": "PROMOTE_COORDINATOR", "new_title": role_title("coordinator", lang), "pinned": True, "reason": "Current conversation promoted to Coordinator"})
             continue
 
         detected = classify_conversation(conv)
         if detected is None:
-            actions.append(
-                {
-                    "id": cid,
-                    "old_title": title,
-                    "role": "",
-                    "action": "ARCHIVE_UNMATCHED" if archive_unmatched else "KEEP_REVIEW",
-                    "new_title": title,
-                    "pinned": False,
-                    "reason": "No standard role matched (reversible archive)" if archive_unmatched else "No standard role matched (kept for manual review)",
-                }
-            )
+            actions.append({
+                "id": cid,
+                "old_title": title,
+                "role": "",
+                "action": "ARCHIVE_UNMATCHED" if archive_unmatched else "KEEP_REVIEW",
+                "new_title": title,
+                "pinned": False,
+                "reason": "No standard role matched (reversible archive)" if archive_unmatched else "No standard role matched (kept for manual review)",
+            })
             continue
 
         if detected in UNIQUE_ROLES:
             if detected in claimed_unique:
-                actions.append(
-                    {
-                        "id": cid,
-                        "old_title": title,
-                        "role": detected,
-                        "action": "ARCHIVE_DUPLICATE",
-                        "new_title": title,
-                        "pinned": False,
-                        "reason": f"Duplicate '{detected}' track; newer conversation {claimed_unique[detected][:8]} kept",
-                    }
-                )
+                actions.append({"id": cid, "old_title": title, "role": detected, "action": "ARCHIVE_DUPLICATE", "new_title": title, "pinned": False, "reason": f"Duplicate '{detected}' track; newer {claimed_unique[detected][:8]} kept"})
                 continue
             claimed_unique[detected] = cid
 
         new_t = title if detected == "feature" else role_title(detected, lang)
-        actions.append(
-            {
-                "id": cid,
-                "old_title": title,
-                "role": detected,
-                "action": "RENAME_KEEP",
-                "new_title": new_t,
-                "pinned": detected in PINNED_ROLES,
-                "reason": f"Matched '{detected}' role",
-            }
-        )
-
+        actions.append({"id": cid, "old_title": title, "role": detected, "action": "RENAME_KEEP", "new_title": new_t, "pinned": detected in PINNED_ROLES, "reason": f"Matched '{detected}' role"})
     return actions
 
 
@@ -849,7 +909,8 @@ def cmd_refactor(args: argparse.Namespace) -> int:
     if not project_dir.is_dir():
         raise SystemExit(f"Project directory does not exist: {project_dir}")
     dry_run = not args.apply
-    info = inspect_workspace(project_dir)
+    info = inspect_workspace(project_dir, args.type)
+    preset = resolve_preset(args.preset, info["app_type"])
     client = ConversationClient()
 
     convs: list[dict] = []
@@ -865,18 +926,13 @@ def cmd_refactor(args: argparse.Namespace) -> int:
     else:
         plan = build_refactor_plan(convs, client.current_conv_id, args.lang, args.archive_unmatched)
 
-    print(f"Mode: refactor ({'DRY-RUN preview' if dry_run else 'APPLY'}) | Project: {info['name']} | Branch: {info['branch']} @ {info['head_sha']}")
+    print(f"Mode: refactor ({'DRY-RUN' if dry_run else 'APPLY'}) | Project: {info['name']} | Type: {info['app_type']} | Preset: {preset} | {info['branch']} @ {info['head_sha']}")
     print(f"Existing governance files: {', '.join(info['existing_docs']) or '(none)'}")
-    print(f"Active conversations scanned: {len(convs)}")
-    print("")
+    print(f"Active conversations scanned: {len(convs)}\n")
     print("| Action | ID | Old Title | New Title | Pin | Reason |")
     print("| --- | --- | --- | --- | --- | --- |")
     for item in plan:
-        print(
-            f"| `{item.get('action')}` | `{str(item.get('id', ''))[:8]}` | "
-            f"{item.get('old_title', '')} | {item.get('new_title', '')} | "
-            f"{'yes' if item.get('pinned') else 'no'} | {item.get('reason', '')} |"
-        )
+        print(f"| `{item.get('action')}` | `{str(item.get('id', ''))[:8]}` | {item.get('old_title', '')} | {item.get('new_title', '')} | {'yes' if item.get('pinned') else 'no'} | {item.get('reason', '')} |")
     if not plan:
         print("| `(none)` | `-` | (no live conversations) | - | no | Workspace-only refactor |")
 
@@ -886,7 +942,8 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
     print("\nApplying non-destructive workspace upgrades...")
     print(f"  - .gitignore: {ensure_gitignore_local(project_dir, False)}")
-    print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, False)}")
+    print(f"  - .agentops/rules/project-rules.md: {ensure_project_rules(project_dir, info, False)}")
+    print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, preset, False)}")
     print(f"  - .local/evolution-local.md: {ensure_evolution_local(project_dir, False)}")
 
     roster: list[dict] = []
@@ -914,7 +971,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
             if role == "dev":
                 has_dev = True
             if role != "coordinator" or action == "RENAME_KEEP":
-                cal_prompt = build_calibration_prompt(role, str(item.get("old_title", new_t)), args.lang, info)
+                cal_prompt = build_calibration_prompt(role, str(item.get("old_title", new_t)), args.lang, info, preset)
                 card_name = f"calibration-{role}-{cid[:8] or 'manual'}.md"
                 write_prompt_card(project_dir, card_name, f"# {new_t}\n\n```text\n{cal_prompt}\n```", False)
                 calibration_cards.append(card_name)
@@ -925,9 +982,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
         if client.available and cid:
             client.update_conversation(cid, {"title": coord_title, "pinned": True})
         elif client.available:
-            created = client.create_conversation(
-                coord_title, ROLES["coordinator"]["model"], ["agent-ops-os", "coordinator"], build_starter_prompt("coordinator", args.lang, info)
-            )
+            created = client.create_conversation(coord_title, ROLES["coordinator"]["model"], ["agent-ops-os", "coordinator"], build_starter_prompt("coordinator", args.lang, info, preset))
             cid = str(created.get("id", ""))
             if cid:
                 client.update_conversation(cid, {"title": coord_title, "pinned": True})
@@ -935,7 +990,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
     if not has_dev:
         dev_title = role_title("dev", args.lang)
-        dev_prompt = build_starter_prompt("dev", args.lang, info)
+        dev_prompt = build_starter_prompt("dev", args.lang, info, preset)
         did = ""
         if client.available:
             created = client.create_conversation(dev_title, ROLES["dev"]["model"], ["agent-ops-os", "dev"], dev_prompt)
@@ -947,7 +1002,7 @@ def cmd_refactor(args: argparse.Namespace) -> int:
 
     ct_path = project_dir / ".local" / "control-tower.md"
     ct_path.parent.mkdir(parents=True, exist_ok=True)
-    ct_path.write_text(render_control_tower(info, roster, args.lang), encoding="utf-8", newline="\n")
+    ct_path.write_text(render_control_tower(info, roster, args.lang, preset), encoding="utf-8", newline="\n")
     print(f"  - .local/control-tower.md: refreshed ({len(roster)} active tracks)")
     if calibration_cards:
         print(f"  - Calibration prompt cards: {', '.join(calibration_cards)}")
@@ -960,15 +1015,19 @@ def cmd_spawn(args: argparse.Namespace) -> int:
     if not project_dir.is_dir():
         raise SystemExit(f"Project directory does not exist: {project_dir}")
     dry_run = not args.apply
-    info = inspect_workspace(project_dir)
+    info = inspect_workspace(project_dir, args.type)
+    preset = resolve_preset(args.preset, info["app_type"])
     role = args.role
     if role == "feature" and not args.feature_name.strip():
         raise SystemExit("--feature-name is required when --role feature")
 
+    if role not in PRESET_ROLES[preset]:
+        print(f"[note] Role '{role}' is outside preset '{preset}'. Consider --preset full-ops if this track will stay active.")
+
     title = role_title(role, args.lang, args.feature_name)
     model = args.model or ROLES[role]["model"]
     pinned = ROLES[role]["pinned"]
-    prompt = build_starter_prompt(role, args.lang, info, args.feature_name)
+    prompt = build_starter_prompt(role, args.lang, info, preset, args.feature_name)
     client = ConversationClient()
 
     if client.available:
@@ -983,25 +1042,22 @@ def cmd_spawn(args: argparse.Namespace) -> int:
                     print(f"[blocked] Feature track already exists: {existing_t} ({conv.get('id', '')})")
                     return 2
             elif classify_conversation(conv) == role:
-                print(f"[blocked] Active '{role}' track already exists: {existing_t} ({conv.get('id', '')}). Reuse it instead of spawning a duplicate.")
+                print(f"[blocked] Active '{role}' track already exists: {existing_t} ({conv.get('id', '')}). Reuse it instead.")
                 return 2
 
-    print(f"Mode: spawn ({'DRY-RUN preview' if dry_run else 'APPLY'}) | Role: {title} | Model: {model} | Pin: {pinned}")
+    print(f"Mode: spawn ({'DRY-RUN' if dry_run else 'APPLY'}) | Role: {title} | Model: {model} | Pin: {pinned}")
     card_name = f"starter-{role}{('-' + re.sub(r'[^a-zA-Z0-9._-]+', '-', args.feature_name).strip('-')) if role == 'feature' else ''}.md"
     write_prompt_card(project_dir, card_name, f"# {title}\n\n```text\n{prompt}\n```", dry_run)
 
-    cid = ""
     if client.available and not dry_run:
-        tags = ["agent-ops-os", role]
-        if role == "feature":
-            tags.append(args.feature_name.strip())
+        tags = ["agent-ops-os", role] + ([args.feature_name.strip()] if role == "feature" else [])
         created = client.create_conversation(title, model, tags, prompt)
         cid = str(created.get("id", ""))
         if cid:
             client.update_conversation(cid, {"title": title, "pinned": pinned})
         append_roster_row(project_dir / ".local" / "control-tower.md", {"role": role, "title": title, "id": cid, "pinned": pinned}, args.lang)
         print(f"  - Created conversation: {cid} ({title})")
-        print(f"  - Registered in .local/control-tower.md")
+        print("  - Registered in .local/control-tower.md")
     elif not client.available:
         print(f"  - Offline/cross-IDE mode: starter card saved to .local/bootstrap-prompts/{card_name}")
     else:
@@ -1009,37 +1065,182 @@ def cmd_spawn(args: argparse.Namespace) -> int:
     return 0
 
 
+def detect_rule_conflicts(project_dir: Path) -> tuple[list[str], list[str]]:
+    """Detect pasted global OS duplication and cross-zone mutually exclusive or safety-weakening rules."""
+    bloat_issues: list[str] = []
+    conflict_issues: list[str] = []
+
+    ag = project_dir / "AGENTS.md"
+    if ag.exists():
+        raw = ag.read_text(encoding="utf-8", errors="ignore")
+        sz = ag.stat().st_size
+        if sz >= 12_000:
+            bloat_issues.append(f"AGENTS.md is {sz}B (>= 12 KB); move long rules into .agentops/rules/")
+        for marker in ("## 3. 12-Gate Delivery", "## 3. 12 关交付与双盲互审主轴"):
+            if marker in raw:
+                bloat_issues.append(f"AGENTS.md duplicates global OS section '{marker}'")
+
+    zone_files: list[tuple[str, Path]] = []
+    ao_home = Path(os.environ.get("AGENT_OPS_OS_HOME", "").strip() or (Path.home() / ".agent-ops-os")).expanduser()
+    personal_md = ao_home / "local-rules" / "personal-rules.md"
+    if personal_md.exists():
+        zone_files.append(("Zone2:personal-rules.md", personal_md))
+    if ag.exists():
+        zone_files.append(("Zone3:AGENTS.md", ag))
+    pr_dir = project_dir / ".agentops" / "rules"
+    if pr_dir.is_dir():
+        for fp in sorted(pr_dir.glob("*.md")):
+            zone_files.append((f"Zone3:.agentops/rules/{fp.name}", fp))
+    ov_md = project_dir / ".local" / "overrides.md"
+    if ov_md.exists():
+        zone_files.append(("Zone4:.local/overrides.md", ov_md))
+
+    main_only_re = re.compile(r"(仅在\s*main\s*开发|直接推\s*main|commit directly to main|push directly to main|main-only)", re.I)
+    no_direct_main_re = re.compile(r"(禁止直推\s*main|严禁直推\s*main|never push directly to main|pr[- ]only to main|no direct push to main)", re.I)
+    safety_weaken_re = re.compile(r"(disable dual review|skip dual review|skip live[- ]code audit|allow committing \.env|disable secret scan|跳过审查|跳过双盲|允许提交\s*\.env|忽略密钥泄露)", re.I)
+    # Ignore placeholder angle-bracket example lines such as `<e.g., main-only ... OR PR-only ...>`
+    hits_main_only: list[str] = []
+    hits_no_direct: list[str] = []
+    for label, fp in zone_files:
+        for idx, line in enumerate(fp.read_text(encoding="utf-8", errors="ignore").splitlines(), start=1):
+            stripped = line.strip()
+            if not stripped or "<e.g." in stripped.lower() or "cannot be disabled" in stripped.lower():
+                continue
+            if main_only_re.search(stripped):
+                hits_main_only.append(f"{label}:L{idx}")
+            if no_direct_main_re.search(stripped):
+                hits_no_direct.append(f"{label}:L{idx}")
+            if safety_weaken_re.search(stripped):
+                conflict_issues.append(f"safety-floor override in {label}:L{idx} ({stripped[:60]})")
+
+    if hits_main_only and hits_no_direct:
+        conflict_issues.append(
+            f"branch conflict: main-only ({', '.join(hits_main_only[:2])}) vs no-direct-main ({', '.join(hits_no_direct[:2])})"
+        )
+    return bloat_issues, conflict_issues
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    project_dir = Path(args.project).resolve()
+    if not project_dir.is_dir():
+        raise SystemExit(f"Project directory does not exist: {project_dir}")
+    info = inspect_workspace(project_dir, args.type)
+    checks: list[tuple[str, bool, str]] = []
+
+    gi = project_dir / ".gitignore"
+    gi_ok = gi.exists() and bool(re.search(r"(^|\n)/?\.local/?(\r?\n|$)", gi.read_text(encoding="utf-8", errors="ignore")))
+    checks.append(("gitignore .local/", gi_ok, "ok" if gi_ok else "add `.local/` to .gitignore"))
+
+    z3_dir = project_dir / ".agentops" / "rules"
+    checks.append(("Zone3 .agentops/rules/", z3_dir.is_dir(), "ok" if z3_dir.is_dir() else "run bootstrap_project.py init/refactor --apply"))
+
+    if info["is_git"]:
+        tracked_local = run_git(project_dir, ["ls-files", ".local"])
+        checks.append(("Zone4 .local untracked", not tracked_local, "ok" if not tracked_local else f"tracked files under .local/: {len(tracked_local.splitlines())}"))
+
+    ag = project_dir / "AGENTS.md"
+    ag_ok = ag.exists() and "AgentOps OS" in ag.read_text(encoding="utf-8", errors="ignore")
+    checks.append(("AGENTS.md governance", ag_ok, "ok" if ag_ok else "run bootstrap_project.py init/refactor --apply"))
+
+    bloat_issues, conflict_issues = detect_rule_conflicts(project_dir)
+    checks.append(("no duplicated global OS", not bloat_issues, "ok" if not bloat_issues else "; ".join(bloat_issues)))
+    checks.append(("no cross-zone conflicts", not conflict_issues, "ok" if not conflict_issues else "; ".join(conflict_issues)))
+
+    ct = project_dir / ".local" / "control-tower.md"
+    checks.append(("control-tower.md", ct.exists(), "ok" if ct.exists() else "missing .local/control-tower.md"))
+
+    bdir = project_dir / ".local" / "bus"
+    open_tickets = 0
+    if bdir.exists():
+        for fp in bdir.glob("REQ-*.json"):
+            try:
+                t = json.loads(fp.read_text(encoding="utf-8"))
+                if t.get("state") != "CLOSED":
+                    open_tickets += 1
+            except (OSError, json.JSONDecodeError):
+                pass
+    checks.append(("ticket bus closure", open_tickets == 0, "0 open" if open_tickets == 0 else f"{open_tickets} open ticket(s) in .local/bus/"))
+
+    if info["is_git"]:
+        dirty = run_git(project_dir, ["status", "--short"])
+        checks.append(("git clean tree", not dirty, "clean" if not dirty else f"{len(dirty.splitlines())} uncommitted path(s)"))
+    else:
+        checks.append(("git repository", False, "not a git repository yet"))
+
+    client = ConversationClient()
+    if client.available:
+        try:
+            convs = client.list_conversations()
+            seen_roles: dict[str, int] = {}
+            pinned_count = 0
+            for c in convs:
+                if (c.get("annotations") or {}).get("pinned"):
+                    pinned_count += 1
+                r = classify_conversation(c)
+                if r in UNIQUE_ROLES:
+                    seen_roles[r] = seen_roles.get(r, 0) + 1
+            dups = [r for r, n in seen_roles.items() if n > 1]
+            checks.append(("no duplicate tracks", not dups, "ok" if not dups else f"duplicates: {', '.join(dups)}"))
+            checks.append(("pinned quota <= 2", pinned_count <= 2, f"pinned={pinned_count}"))
+        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError):
+            checks.append(("ConversationService", True, "unreachable (skipped)"))
+
+    print(f"AgentOps OS Doctor | Project: {info['name']} | Type: {info['app_type']} | {info['branch']} @ {info['head_sha']}")
+    all_ok = True
+    for name, ok, msg in checks:
+        mark = "PASS" if ok else "WARN"
+        if not ok:
+            all_ok = False
+        print(f"  [{mark}] {name:24s} {msg}")
+    return 0 if all_ok else 1
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="AgentOps OS project init, legacy refactor, and Coordinator-only track spawner.")
+    parser = argparse.ArgumentParser(description="AgentOps OS project init, legacy refactor, track spawner, and doctor.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_init = sub.add_parser("init", help="Bootstrap a new project: establish Coordinator first, spawn Dev, write ledger & templates.")
-    p_init.add_argument("--project", default=".", help="Project root directory.")
-    p_init.add_argument("--lang", choices=["en", "zh"], default="en", help="Track title and prompt language.")
-    p_init.add_argument("--with-design", action="store_true", help="Also create DESIGN.md from template if missing.")
-    p_init.add_argument("--apply", action="store_true", help="Execute file/conversation creation (default is dry-run preview).")
+    common = [
+        ("--project", {"default": ".", "help": "Project root directory."}),
+        ("--type", {"choices": ["auto", "web", "mobile", "desktop", "game", "backend", "cli"], "default": "auto"}),
+        ("--preset", {"choices": ["auto", "minimal", "engineering", "full-ops"], "default": "auto"}),
+    ]
 
-    p_ref = sub.add_parser("refactor", help="Audit and refactor a legacy project's rules and conversations without deleting history.")
-    p_ref.add_argument("--project", default=".", help="Project root directory.")
-    p_ref.add_argument("--lang", choices=["en", "zh"], default="en", help="Track title and prompt language.")
-    p_ref.add_argument("--plan-json", default="", help="Optional reviewed JSON plan override.")
-    p_ref.add_argument("--archive-unmatched", action="store_true", help="Reversibly archive unmatched legacy chats (default keeps for review).")
-    p_ref.add_argument("--apply", action="store_true", help="Execute reviewed refactor plan (default is read-only preview).")
+    p_init = sub.add_parser("init", help="Bootstrap a new project: Coordinator first, Dev second.")
+    for flag, kw in common:
+        p_init.add_argument(flag, **kw)
+    p_init.add_argument("--lang", choices=["en", "zh"], default="en")
+    p_init.add_argument("--with-design", action="store_true")
+    p_init.add_argument("--apply", action="store_true")
 
-    p_sp = sub.add_parser("spawn", help="Coordinator-only: deduplicate and spawn one new specialist or feature track.")
-    p_sp.add_argument("--role", required=True, choices=[r for r in ROLES.keys() if r != "coordinator"], help="Role to spawn.")
-    p_sp.add_argument("--feature-name", default="", help="Slug name when --role feature.")
-    p_sp.add_argument("--project", default=".", help="Project root directory.")
-    p_sp.add_argument("--lang", choices=["en", "zh"], default="en", help="Track title and prompt language.")
-    p_sp.add_argument("--model", default="", help="Optional model tier override (flash_lite | flash | pro).")
-    p_sp.add_argument("--apply", action="store_true", help="Create the conversation and update the ledger.")
+    p_ref = sub.add_parser("refactor", help="Audit and refactor a legacy project safely (zero deletes).")
+    for flag, kw in common:
+        p_ref.add_argument(flag, **kw)
+    p_ref.add_argument("--lang", choices=["en", "zh"], default="en")
+    p_ref.add_argument("--plan-json", default="")
+    p_ref.add_argument("--archive-unmatched", action="store_true")
+    p_ref.add_argument("--apply", action="store_true")
+
+    p_sp = sub.add_parser("spawn", help="Coordinator-only: deduplicate and spawn one specialist or feature track.")
+    for flag, kw in common:
+        p_sp.add_argument(flag, **kw)
+    p_sp.add_argument("--role", required=True, choices=[r for r in ROLES.keys() if r != "coordinator"])
+    p_sp.add_argument("--feature-name", default="")
+    p_sp.add_argument("--lang", choices=["en", "zh"], default="en")
+    p_sp.add_argument("--model", default="")
+    p_sp.add_argument("--apply", action="store_true")
+
+    p_doc = sub.add_parser("doctor", help="Run 1-second health check across governance files, tickets, git, and tracks.")
+    p_doc.add_argument("--project", default=".")
+    p_doc.add_argument("--type", choices=["auto", "web", "mobile", "desktop", "game", "backend", "cli"], default="auto")
 
     args = parser.parse_args()
     if args.command == "init":
         return cmd_init(args)
     if args.command == "refactor":
         return cmd_refactor(args)
-    return cmd_spawn(args)
+    if args.command == "spawn":
+        return cmd_spawn(args)
+    return cmd_doctor(args)
 
 
 if __name__ == "__main__":

@@ -1,78 +1,56 @@
-# 项目生命周期规范：新项目开局与老项目重构
+# 项目生命周期规范：全品类开局、老项目重构、四区防打架与零复制工单
 
 [English](./PROJECT_LIFECYCLE.md) | [简体中文](./PROJECT_LIFECYCLE.zh-CN.md)
 
-AgentOps OS 只用一条核心纪律解决「多人/多项目上手乱开对话」的问题：
+AgentOps OS 用 3 条硬契约让任何类型的项目（网页、移动 App、桌面端、游戏、后端服务、CLI 工具）在多对话并行时始终井井有条：
 
-> **先立 `【总控】`，其余一切分线对话一律由 `【总控】` 统一创建、查重与登记看板。**
+1. **总控唯一建线**：先立 `【总控】`，其余一切分线一律由 `【总控】` 统一创建、查重与登记看板。
+2. **四区物理目录隔离**：全局规范、个人习惯、项目团队规范、本机私有态分目录存放，升级永不覆盖、规则互不打架。
+3. **零复制工单总线**：用 `.local/bus/REQ-XX.json` 状态机 + `agentapi send-message` 自动直推替代手动来回粘贴长提示词。
 
-## 1. 生命周期全景图
+## 1. 四区规范目录契约（彻底防打架）
 
-```mermaid
-flowchart TD
-    A["打开任意项目"] --> B{"新项目还是老项目？"}
-    B -->|"新项目 / 空目录"| C["bootstrap_project.py init"]
-    C --> D["升级当前对话并置顶为【总控】"]
-    D --> E["总控自动创建并置顶【开发】（6 要素开场）"]
-    E --> F["生成 AGENTS.md / .gitignore(.local/) / control-tower.md"]
+| 分区 | 规范目录 | 维护主体 | 是否入 Git | 裁决优先级 |
+| --- | --- | --- | --- | --- |
+| **Zone 1 · 全局上游 OS** | `~/.agent-ops-os/repo/`（编译至各端插件/托管块） | 上游 `AgentOps OS` | 否 | **1（基线）** |
+| **Zone 2 · 个人全局习惯层** | `~/.agent-ops-os/local-rules/`（`personal-rules.md`、`evolution-local.md`、`profile.json`） | 开发者个人 | 否 | **2** |
+| **Zone 3 · 项目团队自定义规范** | `<project>/.agentops/rules/`（`project-rules.md`）+ 薄索引 `<project>/AGENTS.md` + `DESIGN.md` | 项目团队共享 | **是** | **3** |
+| **Zone 4 · 项目本机私有态** | `<project>/.local/`（`control-tower.md`、`bus/REQ-XX.json`、`overrides.md`、`evolution-local.md`） | 本机私有 | **严禁入库** | **4（最高本地态）** |
 
-    B -->|"已有代码 / 多条历史对话"| G["bootstrap_project.py refactor（只读体检表）"]
-    G --> H{"你确认迁移表？"}
-    H -->|"确认"| I["无损追加 AGENTS.md + 改名置顶 + 可逆归档重复线"]
-    I --> J["输出保留老对话的角色校准提示词卡片"]
+零密钥泄露、删资源/付费/外发必确认、对话可逆归档禁误删等**安全底线在任何更高分区均不可降级**。
 
-    F --> K["后续仅由【总控】按需增开专职/特性分线 (spawn)"]
-    J --> K
-```
+## 2. 3 档预设适配 6 类项目
 
-## 2. 一句话触发（最推荐）
+| 预设 | 适用场景 | 启用角色 |
+| --- | --- | --- |
+| `minimal` | CLI 工具、脚本、库、个人小项目 | `【总控】 + 【开发】` |
+| `engineering` | 网页、移动 App、桌面端、游戏、后端接口 | 双主线 + 按需 `排障 / 基建 / 特性分支` |
+| `full-ops` | 完整商业 SaaS 产品 + 增长运营 | 再按需开启 `运营 / 搜索 / 渠道 / 广告 / 邮箱` |
 
-装好 AgentOps OS 后，只需在任意项目打开第 1 个对话直接说：
+`bootstrap_project.py` 会自动识别 `game` / `mobile` / `desktop` / `web` / `backend` / `cli` 并写入对应验收基线。
 
-- **新项目开局**：`按 AgentOps OS 初始化这个项目，把当前对话设为总控并创建开发线`
-- **老项目重构**：`按 AgentOps OS 体检并重构这个老项目的对话和职责，先给我看方案，不要删对话`
-- **总控增开分线**：`帮我新开一条【排障】分线并登记进总控看板`
-
-触发 `agentops-init` 技能后，Agent 会自动调用 `scripts/bootstrap_project.py` 执行标准化编排（老项目默认先出只读体检对照表）。
-
-## 3. 直接命令行调用
-
-### 新项目一键初始化
+## 3. 核心命令速查
 
 ```sh
-# 预览模式（零写入）
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py init --project . --lang zh --with-design
+# 新项目一键开局（技能自带脚本可脱离全局 repo 独立运行）
+python ./scripts/bootstrap_project.py init --project . --lang zh --preset auto --with-design --apply
 
-# 正式执行：补齐治理文件 + 置顶总控 + 创建置顶开发线 + 写看板
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py init --project . --lang zh --with-design --apply
+# 老项目无损体检与重构（先出只读迁移对照表，零永久删除）
+python ./scripts/bootstrap_project.py refactor --project . --lang zh
+python ./scripts/bootstrap_project.py refactor --project . --lang zh --apply
+
+# 总控按需增开新分线
+python ./scripts/bootstrap_project.py spawn --role debug --project . --lang zh --apply
+
+# 零复制跨线工单派发与确定性闭环核查
+python ./scripts/ticket_bus.py send --project . --from coordinator --to dev --title "修复重试退避" --mode commit-push --body "先核实时代码与调用方。"
+python ./scripts/ticket_bus.py status --project . --open-only --stale-hours 24
+
+# 1 秒体检（含跨区规则冲突、AGENTS.md 膨胀、.local 防误入库检查）
+python ./scripts/bootstrap_project.py doctor --project .
 ```
 
-### 老项目无损体检与重构（零永久删除）
+## 4. 9 客户端兼容说明
 
-```sh
-# 第一步：纯只读盘点全部现有规则文件与活跃对话，输出迁移对照表
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py refactor --project . --lang zh
-
-# 第二步：核对确认后正式执行（仅明确同意时才追加 --archive-unmatched）
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py refactor --project . --lang zh --apply
-```
-
-`refactor --apply` 严格守住 4 条安全底线：
-- **绝不覆盖已有 `AGENTS.md`**：缺少多线治理段时仅在末尾无损追加。
-- **代码层永久禁用 `DeleteConversation`**：重复或经批准归档的旧对话一律走可逆归档。
-- **不断历史上下文**：自动生成 `.local/bootstrap-prompts/calibration-*.md`，贴回保留的老对话即可无缝校准新权责。
-- **自动刷新 `.local/control-tower.md`**：写入全部活跃分线的真实 `conversation://` 直达链接。
-
-### 总控按需增开新分线
-
-```sh
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py spawn --role debug --project . --lang zh --apply
-python ~/.agent-ops-os/repo/scripts/bootstrap_project.py spawn --role feature --feature-name billing-v2 --project . --lang zh --apply
-```
-
-同一职责唯一权分线重复创建会被自动拦截（`feature` 按 `--feature-name` 独立去重）。
-
-## 4. 6 大客户端兼容说明
-
-- **Antigravity**：原生对接本地 `ConversationService`，一键完成查重、改名、置顶、可逆归档、新建带 6 要素初始提示词的对话及看板链接登记。
-- **Claude Code / OpenAI Codex CLI / Cursor / Gemini CLI / Windsurf / Copilot / Cline / OpenCode**：自动落盘相同项目治理文件，并在 `.local/bootstrap-prompts/` 输出即拿即贴的开场与角色校准卡片。
+- **Antigravity**：原生对接 `ConversationService` 与 `agentapi send-message`，全自动建线、重构、传票与回执。
+- **Claude Code / OpenAI Codex CLI / Cursor / Gemini CLI / Windsurf / GitHub Copilot / Cline / OpenCode**：托管块幂等自动加载 + `.local/bootstrap-prompts/` 卡片 + 1 句话接力 `.local/bus/REQ-XX.json`。

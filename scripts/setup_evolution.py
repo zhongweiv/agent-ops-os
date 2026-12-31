@@ -74,22 +74,28 @@ def build_antigravity(
     hour: int,
     home_dir: Path,
     out_dir: Path | None,
+    reuse_conversation: bool = True,
 ) -> tuple[Path, str, str]:
     cron = f"CRON_TZ={tz} 0 {hour} * * {DAY_TO_CRON[day]}"
     base_dir = out_dir if out_dir else (Path.home() / ".gemini" / "config" / "sidecars")
     target = base_dir / "personal-agent-ops-evolution" / "sidecar.json"
     miner_posix = MINER_SCRIPT.as_posix()
     hp = home_dir.as_posix()
-    payload = {
-        "builtin": "schedule",
-        "args": [
-            cron,
+    args_list = [cron]
+    if reuse_conversation:
+        args_list.append("--reuse-conversation")
+    args_list.extend(
+        [
             "agentapi",
             "new-conversation",
             "--model=pro",
             "--",
             build_prompt(lang, home_dir, MINER_SCRIPT),
-        ],
+        ]
+    )
+    payload = {
+        "builtin": "schedule",
+        "args": args_list,
         "restart_policy": "always",
         "display_name": "Personal AgentOps OS Evolution" if lang == "en" else "个人 AgentOps OS 每周进化",
         "description": (
@@ -240,6 +246,7 @@ def main() -> int:
     parser.add_argument("--out-dir", default="", help="Optional override directory for generated schedule file.")
     parser.add_argument("--dry-run", action="store_true", help="Print target path and generated file without writing.")
     parser.add_argument("--apply", action="store_true", help="Register the generated OS schedule immediately (non-Antigravity).")
+    parser.add_argument("--fresh-conversation", action="store_true", help="Antigravity only: start a new chat per weekly run instead of reusing one.")
     args = parser.parse_args()
 
     if not 0 <= args.hour <= 23:
@@ -249,7 +256,9 @@ def main() -> int:
     out_dir = Path(args.out_dir).expanduser().resolve() if args.out_dir else None
 
     if args.client == "antigravity":
-        target, content, note = build_antigravity(args.lang, args.tz, args.day, args.hour, home_dir, out_dir)
+        target, content, note = build_antigravity(
+            args.lang, args.tz, args.day, args.hour, home_dir, out_dir, reuse_conversation=not args.fresh_conversation
+        )
     elif args.client == "windows-task":
         target, content, note = build_windows_task(args.day, args.hour, home_dir, out_dir)
     elif args.client == "macos-launchd":

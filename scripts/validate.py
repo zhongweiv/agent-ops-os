@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""9-gate validator for AgentOps OS: privacy, links/images, parity, budgets, plugin schema, symbols, author, assets, drift."""
+"""10-gate validator for AgentOps OS: privacy, links/images, parity, budgets, plugin schema, symbols, author, assets, scripts/conflicts, drift."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import argparse
 import base64
 import filecmp
 import json
+import py_compile
 import re
 import struct
 import subprocess
@@ -83,6 +84,12 @@ def iter_repo_text_files() -> list[Path]:
     return sorted(files)
 
 
+ALLOWED_ATTRIBUTION_FILES = {"README.md", "README.zh-CN.md", "CHANGELOG.md"}
+_PUB_DOMAIN = base64.b64decode("Z2V0YXBpLnBybw==").decode("utf-8")
+PUBLIC_ORIGIN_URL_RE = re.compile(rf"(?<![a-z0-9.-])https://{re.escape(_PUB_DOMAIN)}(?![a-z0-9./-])", re.I)
+PUBLIC_ORIGIN_NAME_RE = re.compile(rf"(?<![a-z0-9.-]){re.escape(_PUB_DOMAIN)}(?![a-z0-9.-])", re.I)
+
+
 def gate_privacy(files: list[Path]) -> list[str]:
     errs: list[str] = []
     private_tokens = [base64.b64decode(t).decode("utf-8").lower() for t in ENCODED_PRIVATE_TOKENS]
@@ -90,6 +97,9 @@ def gate_privacy(files: list[Path]) -> list[str]:
         rel = p.relative_to(ROOT).as_posix()
         txt = p.read_text(encoding="utf-8")
         low = txt.lower()
+        if rel in ALLOWED_ATTRIBUTION_FILES:
+            low = PUBLIC_ORIGIN_URL_RE.sub("", low)
+            low = PUBLIC_ORIGIN_NAME_RE.sub("", low)
         for tok in private_tokens:
             if tok in low:
                 errs.append(f"[privacy] {rel}: matched forbidden private token (len={len(tok)})")
@@ -288,6 +298,33 @@ def gate_adapter_drift() -> list[str]:
         return compare_dirs(ROOT / "adapters", tmp_out)
 
 
+def gate_scripts_and_conflicts() -> list[str]:
+    errs: list[str] = []
+    with tempfile.TemporaryDirectory() as td:
+        for base in (ROOT / "scripts", ROOT / "adapters"):
+            for pyf in sorted(base.rglob("*.py")):
+                if "__pycache__" in pyf.parts:
+                    continue
+                cfile = Path(td) / (str(abs(hash(str(pyf)))) + ".pyc")
+                try:
+                    py_compile.compile(str(pyf), cfile=str(cfile), doraise=True)
+                except py_compile.PyCompileError as exc:
+                    errs.append(f"[syntax] {pyf.relative_to(ROOT).as_posix()}: {exc.msg}")
+    for lang in ("en", "zh"):
+        seen: dict[str, str] = {}
+        for mod in sorted((ROOT / "core" / lang / "modules").glob("*.md")):
+            txt = mod.read_text(encoding="utf-8")
+            m = re.search(r"^name:\s*([^\r\n]+)", txt, re.M)
+            if not m:
+                errs.append(f"[conflict] core/{lang}/modules/{mod.name}: missing frontmatter name")
+                continue
+            name = m.group(1).strip()
+            if name in seen:
+                errs.append(f"[conflict] core/{lang}/modules/{mod.name}: duplicate name '{name}' (already in {seen[name]})")
+            seen[name] = mod.name
+    return errs
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate AgentOps OS repository.")
     parser.add_argument("--check-adapters", action="store_true", help="Fail if adapters/ differs from fresh compile.")
@@ -305,9 +342,10 @@ def main() -> int:
         ("6. Symbol Hygiene", gate_symbols(files)),
         ("7. Git Author Safety", gate_git_author(args.skip_git_author)),
         ("8. Assets & Docs Pair", gate_assets()),
+        ("9. Scripts & Conflicts", gate_scripts_and_conflicts()),
     ]
     if args.check_adapters:
-        gates.append(("9. Adapter Drift", gate_adapter_drift()))
+        gates.append(("10. Adapter Drift", gate_adapter_drift()))
 
     for label, errs in gates:
         status = "PASS" if not errs else f"FAIL ({len(errs)})"

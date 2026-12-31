@@ -8,6 +8,8 @@ Universal engineering invariants distilled from real production incidents across
 2. **Capability-driven, never hardcoded exceptions**: Branch on modality, protocol, capability flags, and runtime config rather than scattered model IDs, fixed domains, or parallel constant tables.
 3. **SSoT with drift guardrails**: Keep pricing, discounts, capability checks, quota caps, and form payload builders in one authoritative function. Share payload builders across every quick-edit and full-edit entry point so fields never get silently wiped. Add automated CI tests for drift-prone invariants.
 4. **Never overload conflicting field semantics**: Add a safe backward-compatible column rather than stuffing new meanings into unrelated legacy columns (such as path or remark fields).
+5. **Server-first contract fan-out**: Whenever a shared backend API, error code, or state machine changes, emit a 1:1 alignment checklist for every consuming client (web, mobile, desktop, game, SDK) so clients never drift silently.
+6. **Delete dead code after approved rewrites**: Once a team approves replacing an old implementation, remove obsolete live code cleanly (Git preserves full history) so future agents never patch the wrong codebase. Keep chats and production data reversible via archiving/backups.
 
 ## 2. Shared Cache Safety & Jitter Control
 

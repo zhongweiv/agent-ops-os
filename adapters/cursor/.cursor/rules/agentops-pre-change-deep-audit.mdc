@@ -26,9 +26,9 @@ Before editing any code, config, script, database schema, deployment workflow, o
 - Search every caller, shared component, type, import/export tool, locale file, template, deploy script, and sibling branch so the entire class of bug is closed in one pass.
 - Never hardcode live prices or discounts in landing pages, comparisons, locales, or FAQs; invalidate L1, shared cache, and exact CDN URLs after pricing/catalog changes and verify live parity.
 
-## 5. Multi-Viewport Dual-Theme UI/UE
-- Check `2560px / 1440px / 768px / 375px`, light/dark themes, translation wrapping, and `0px` layout shift.
-- Verify loading, empty, error, syncing, cancel/retry, and return flows with zero double scrollbars, flicker, or dead ends.
+## 5. Multi-Viewport, Cross-Platform & Full-State UI/UE
+- Apply the matching product-type bar: Web (`2560/1440/768/375px`, light/dark, `CLS <= 0.01`), Mobile App (safe areas, offline/cold-start, `>=16px` inputs), Desktop (resize/HiDPI, permissions, upgrade safety), Game (frame pacing, save compat, aspect safe zones), Backend/CLI (exit codes, `--dry-run`, SemVer, client fan-out).
+- Sweep all sibling states (logged-out, logged-in, modals, drawers, hover jitter, loading/empty/error/retry/return); generate & QA media assets locally before uploading.
 
 ## 6. User Notices for Meaningful Changes
 - Publish or update user-facing notices for visible launches, deprecations, pricing changes, major features, policy changes, or key fixes using accurate categories, live facts, no hardcoded prices, and zero internal leaks. Skip noise notices for pure internal refactors.

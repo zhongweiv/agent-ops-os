@@ -8,11 +8,11 @@ Copy this file to `<your-repo>/AGENTS.md` and replace placeholders. Never commit
 - Production URLs: `<https://example.com>`
 - Primary tech stack: `<backend / frontend / database / cache / CDN>`
 
-## 2. Single Write Owner & Track Roster
-Only **`[Dev]`** edits the main repo and deploys production.
-- `[Coordinator]` - Scheduling, final approvals, control tower
-- `[Dev]` - Code, tests, zero-downtime releases
-- Add extra specialist tracks only when needed (see AgentOps OS playbook `01`).
+## 2. 4-Zone Rule Isolation & Single Write Owner
+- Precedence: **`Zone 4 (.local/) > Zone 3 (.agentops/rules/ & AGENTS.md) > Zone 2 (~/.agent-ops-os/local-rules/) > Zone 1 (Global AgentOps OS)`** (safety floors cannot be weakened).
+- Put team-shared custom rules inside `.agentops/rules/project-rules.md` (committed); keep this file as a thin index — never paste full global OS rules here.
+- Only **`[Coordinator]`** creates/registers tracks; only **`[Dev]`** edits the main repo and deploys. Use `.local/control-tower.md` and `.local/bus/REQ-XX.json` (gitignored) for zero-copy tickets and receipts.
+- Delete dead code cleanly after approved rewrites (Git keeps history); archive chats and back up data reversibly.
 
 ## 3. Architecture & Domain Invariants
 - Single source of truth for pricing / quotas / auth / feature flags: `<path>`

@@ -36,25 +36,25 @@ Split out a new conversation when at least **1** condition holds continuously:
 4. **Consistent naming**: Always use `[Role] Core Duty` (`[Coordinator]`, `[Dev]`, `[Debug]`, `[Ops]`, `[SEO]`, `[Dist]`, `[Ads]`, `[Mail]`, `[Infra]`, `[Feature-Short]`). Include direct clickable conversation links in the roster.
 5. **Anti-staleness rule**: Never rely on stale chat history or summaries to call an item pending or broken. Verify live truth first and immediately clear stale notes once shipped on another track.
 
-## 4. Cross-Track Handover Ticket & Receipt Protocol
+## 4. Zero-Copy Ticket Bus & 3-Tier Handover Protocol
 
-Full templates live in [copyable-prompts-codeblock.md](../../modules/copyable-prompts-codeblock.md). Every cross-track prompt must satisfy:
+Prefer the persisted state-machine bus [agentops-bus.md](../../modules/agentops-bus.md) (`scripts/ticket_bus.py` writing `.local/bus/REQ-XX.json`):
 
-1. **Above the code block**: Direct link + wave/timing + ticket ID (`Supersedes HH:mm draft` when replacing an unsent prompt).
-2. **Line 1 inside the code block**:
-   - Outgoing: `[Cross-Track Handover | YYYY-MM-DD HH:mm | <From> -> <To> | <ID> | Mode: <mode>]`
-   - Returning: `[Cross-Track Receipt | YYYY-MM-DD HH:mm | <From> -> <To> | <ID> | Status: <outcome>]`
-3. **4-point pre-send self-audit**: Clear goal and acceptance bar; verified paths/lines/pending status from live code; explicit off-limits scope; batched related fixes to avoid churn.
-4. **Explicit execution mode**: State `plan-only`, `commit-and-push-only`, or `zero-downtime-deploy`.
-5. **Mandatory return receipts**: On completion, milestone, or blocker, the receiving track must proactively emit a direct-linked `[Cross-Track Receipt | ...]` block (one per requester on batched commits) with SHA/tests/screenshots/evidence and update `.local/control-tower.md`.
-6. **Merge unsent prompts**: Combine multiple unsent items targeting the same track into one fresh ticket labeled `Merged earlier unsent items`.
+1. **Tier 1 - Antigravity direct push (default zero-copy)**: `ticket_bus.py send / transition / reply` persists `REQ-XX.json`, syncs `.local/control-tower.md`, and invokes `agentapi send-message` to wake the target track directly (user approvals still fire on risky actions).
+2. **Tier 2 - One-shot parallel sprints**: Use native `/swarm` (shared `@mention` board) or `run_workflow` (typed schema returns) when persistent tracks are unnecessary.
+3. **Tier 3 - Cross-IDE 1-line relay**: On Claude Code, Codex, Cursor, or Gemini CLI, paste only the 1-line pointer (`Read .local/bus/REQ-XX.json, audit live state first, then run ticket_bus.py reply --id REQ-XX`).
+4. **Deterministic closure**: Run `ticket_bus.py status --open-only --stale-hours 24` anytime instead of scanning chat history. For manual prompts without a bus, follow [copyable-prompts-codeblock.md](../../modules/copyable-prompts-codeblock.md) (direct link + timing + ID + ticket header + return receipt).
 
 ## 5. Creating, Initializing & Archiving Project Conversations (6-Step SOP)
 
-### Starting Quota & Sole Creation Authority
-- Establish **`[Coordinator] Global Scheduling & Review`** first. Every other track (`[Dev]`, specialist tracks, and `[Feature-Short]`) is created, deduplicated, and registered **solely by `[Coordinator]`**.
-- Bootstrap every new project with only **2 pinned tracks** (`[Coordinator]` + `[Dev]`). Use [agentops-init.md](../../modules/agentops-init.md) (`scripts/bootstrap_project.py init | refactor | spawn`) for one-command greenfield setup and non-destructive legacy refactoring (dry-run audit table first, reversible archive only, never permanent delete).
-- Add other tracks only when Section 2 conditions fire; isolate multi-phase features under `[Feature-Short]` with a dedicated `git worktree`.
+### Starting Quota, Presets & Sole Creation Authority
+- Establish **`[Coordinator] Global Scheduling & Review`** first. Every other track is created, deduplicated, and registered **solely by `[Coordinator]`**.
+- Match topology to project type via `bootstrap_project.py --preset`:
+  - `minimal` (CLI / scripts / libraries): `[Coordinator]` + `[Dev]` only.
+  - `engineering` (Web / Mobile / Desktop / Game / Backend): core pair + on-demand `debug` / `infra` / `feature`.
+  - `full-ops` (Commercial SaaS + growth): adds on-demand `ops` / `seo` / `dist` / `ads` / `mail`.
+- **Recurring patrols reuse one conversation**: Scheduled review/patrol jobs default to `--reuse-conversation` so sidebars never flood with 50+ identical threads.
+- **Clear archive vs delete boundary**: Delete dead code cleanly once a rewrite is approved (Git keeps history); archive retired conversations reversibly (`archived: true`).
 
 ### 6 Steps
 (On platforms with conversation APIs such as Antigravity, automate via the native session API; elsewhere create matching terminal/chat tabs using the same 6-element starter prompt.)

@@ -29,3 +29,12 @@ Applies to all websites, consoles, mobile pages, interactive components, and HTM
 1. **Matrix**: Affected pages and key locales x **`2560px` (when full-width chrome exists) / `1440px` / `768px` / `375px`** x **light & dark themes**.
 2. **Inspect**: Header-to-footer rendering, zero horizontal overflow (including inside drawers/modals via `minmax(0, ...)` and `min-width: 0`), clean translation wrapping, no double scrollbars, zero Console/CSP/Worker errors, measured `CLS`.
 3. **Record & re-verify**: Document reference page, viewports, themes, metrics, and screenshot paths. Fix unapproved differences before release and re-verify live production after deploy.
+
+## 5. Universal Acceptance Matrix (All Project Types) & Full-State Sweep
+
+- **Web / SaaS**: `2560 / 1440 / 768 / 375px`, light/dark themes, `CLS <= 0.01`, zero Console/CSP errors.
+- **Mobile App**: iOS/Android safe areas & notches, cold-start/offline/weak-network states, `>=16px` inputs, real-device smoke.
+- **Desktop Client**: Window resize & HiDPI scaling, OS permission prompts, tray/shortcuts, clean upgrade preserving user config.
+- **Game**: Frame pacing stability, save-game backward compatibility, aspect-ratio safe zones, controller/keyboard/audio sanity.
+- **Backend / CLI / SDK**: Deterministic exit codes, `--help`/`--dry-run` safety, cross-OS paths, SemVer compatibility, consumer fan-out checklist.
+- **Full-state sweep & local-first visuals**: When a user reports 1 visual issue, sweep ALL related states (logged-out, logged-in, modals, drawers, hover/click jitter). Generate and QA visual/media assets locally before uploading to production servers or CDNs.

@@ -13,9 +13,8 @@
 - 主仓与生产环境同一时间仅 **1 条开发线**有写权与发版权；总控台管调度、终审与看板；其余线严守只读/后台边界。
 - 重大多期新功能经批开独立 `git worktree` + 特性分支；跨线状态统一维护在 `.local/control-tower.md`（各线仅改自己区块与需求表）。
 - 协作对话统一 2 字前缀 `【角色】核心职责`（`【总控】`/`【开发】`/`【排障】`/`【运营】`/`【搜索】`/`【渠道】`/`【广告】`/`【邮箱】`/`【基建】`，独立分支 `【特性·短名】`）。
-- 跨线转发提示词发前必核最新代码路径/行号与执行模式（只出方案/只提交推送/零停机上线），直达链接、时间票据头、波次与合并规则见 [copyable-prompts-codeblock.md](./modules/copyable-prompts-codeblock.md)。
-- **办完必回执才算闭环**：承接跨线单完成或遇阻时，必主动给对应发起线（合批多单逐线）输出带直达链接与 `【跨线回执｜...】` 的可复制代码块（含实测证据/SHA/结论）并更新 `.local/control-tower.md`；未回执不算闭环。
-- **总控唯一建线（新老项目统一入口）**：新项目先立并置顶 `【总控】`，其余一切分线（`【开发】` 及按需专职线）一律由 `【总控】` 查重创建、控置顶（仅双主线）并登记 `.local/control-tower.md`；新项目冷启动与老项目对话/职责无损重构统一走 [agentops-init.md](./modules/agentops-init.md)（退役优先可逆归档禁误删，详见 [01-multi-track-org-and-control-tower.md](./playbook/references/01-multi-track-org-and-control-tower.md)）。
+- **零复制工单总线与必回执**：优先用 [agentops-bus.md](./modules/agentops-bus.md)（`ticket_bus.py` 写 `.local/bus/REQ-XX.json` 并经 `agentapi send-message` 自动直推唤醒对方；跨客户端 1 句话接力），手动兜底见 [copyable-prompts-codeblock.md](./modules/copyable-prompts-codeblock.md)。完工或遇阻必须回执并同步 `.local/control-tower.md`。
+- **总控唯一建线（全品类通用）**：新项目先立并置顶 `【总控】`，其余分线一律由总控查重创建（仅双主线置顶）并建册；新/老项目统一走 [agentops-init.md](./modules/agentops-init.md)（`minimal`/`engineering`/`full-ops` 三档预设 + `doctor` 体检）。**不打架边界**：拍板推翻重来时彻底删旧死码（Git 留史）；对话与生产数据一律可逆归档/备份禁误删。见 [01-multi-track-org-and-control-tower.md](./playbook/references/01-multi-track-org-and-control-tower.md)。
 
 ## 3. 12 关交付与双盲互审主轴
 - **接单必先独立审核，严禁盲目照单施工**：无论大小改动，开发线接任何跨线单前均先 `git fetch` 并实查最新源码、调用方与线上配置抓暗坑。审后零隐患的低风险小改直接施工；**中高风险**（架构/DDL/支付计费/鉴权/API 契约/大改版）或**审出暗坑/冲突/需改方案**须停手回执定案，严走 **A 发起 -> B 核现况评审 -> A/总控放行 -> B 施工测试 -> A/总控独立复审 diff/测试/截图 -> 放行上线**。
@@ -25,7 +24,8 @@
 ## 4. 专项场景路由表（按需读取）
 | 触发场景 | 必读规范 |
 | --- | --- |
-| 新项目初始化、老项目对话/职责重构、总控开新分线 | [agentops-init.md](./modules/agentops-init.md) |
+| 新项目初始化、老项目重构、三档预设、`doctor` 体检 | [agentops-init.md](./modules/agentops-init.md) |
+| 零复制工单总线、自动传话与未闭环工单核查 | [agentops-bus.md](./modules/agentops-bus.md) |
 | 多线编排、12 关、反回归、UI、增长、规则治理、冷启动 | [playbook/SKILL.md](./playbook/SKILL.md) |
 | 改代码/配置/DDL/脚本/界面前 | [pre-change-deep-audit.md](./modules/pre-change-deep-audit.md) |
 | 生产部署、重启、切流、静态同步、回滚备份 | [zero-downtime-deploy.md](./modules/zero-downtime-deploy.md) |
@@ -39,5 +39,5 @@
 
 ## 5. 主动自进化与防重复建规
 - 遇纠偏、新规、新故障根因或复现 >=2 次时，先查重再归档至 [evolution-log.md](./playbook/references/evolution-log.md)；复现 >=2 次或明确拍板立即升格合并标 `PROMOTED`。个人偏好与私有经验独立沉淀至 `~/.agent-ops-os/local-rules/personal-rules.md` 与 `evolution-local.md`（升级永不覆盖）。
-- 按 [07-rule-taxonomy-and-evolution.md](./playbook/references/07-rule-taxonomy-and-evolution.md) 四层归档：**Layer A**（`always_on < 16 KB`）/ **Layer B**（手册）/ **Layer C**（单主题条件规则，禁建近义重复文件）/ **Layer D**（项目 `AGENTS.md`、`DESIGN.md`、`.local/control-tower.md`）。
+- 按 [07-rule-taxonomy-and-evolution.md](./playbook/references/07-rule-taxonomy-and-evolution.md) 落实**四区物理隔离防打架**：`Zone 4 (.local/) > Zone 3 (.agentops/rules/ & AGENTS.md) > Zone 2 (~/.agent-ops-os/local-rules/) > Zone 1 (全局 OS)`；安全底线不可在任何分区降级，严禁把全局总纲正文整段复制进项目 `AGENTS.md`。
 - **MD 互联可点击**：新建或编辑规则、手册、方案或总结 `.md` 时，引用同包或本机既有 `.md` 一律写成可点击链接（跨项目占位模板除外）。

@@ -18,6 +18,20 @@
 3. 跨项目通用的**协作流程、评审关卡、检查清单与脱敏经验** -> **Layer B**（`playbook/references/` 或 [evolution-log.md](./evolution-log.md)）。
 4. 跨项目、**几乎每轮对话都必须遵守的 1 句话行为铁律** -> **Layer A**（合入 [core-os.md](../../../rules/AGENTS.md)，确认总 `always_on < 16 KB`）。
 
+## 一点五、四区规范目录物理隔离与防打架优先级契约
+
+| 分区 | 规范目录 | 维护主体 | 是否入 Git | 裁决优先级 |
+| --- | --- | --- | --- | --- |
+| **Zone 1 · 全局上游 OS** | `~/.agent-ops-os/repo/`（编译至各端插件/托管块） | 上游 `AgentOps OS` | 否（本机） | **1（基线）** 通用工程公理与安全底线 |
+| **Zone 2 · 个人全局习惯层** | `~/.agent-ops-os/local-rules/`（`personal-rules.md`、`evolution-local.md`、`profile.json`） | 开发者个人 | 否（本机） | **2** 覆盖 Zone 1 的风格/沟通/偏好 |
+| **Zone 3 · 项目团队自定义规范** | `<project>/.agentops/rules/`（`project-rules.md` 等）+ 薄索引 `<project>/AGENTS.md` + `DESIGN.md` | 项目团队共享 | **是** | **3** 覆盖 Zone 1/2 的技术栈、命名与部署规则 |
+| **Zone 4 · 项目本机私有态** | `<project>/.local/`（`control-tower.md`、`bus/`、`evolution-local.md`、`overrides.md`） | 本机私有 | **严禁入库**（`.gitignore`） | **4（最高本地态）** 本地别名/看板/工单 |
+
+三条防冲突铁律：
+1. **物理分目录**：上游 `update` 只刷新 Zone 1 与托管块；`<project>/AGENTS.md` 保持薄索引指向 `.agentops/rules/`，**严禁把全局总纲正文整段复制进项目 `AGENTS.md`**。
+2. **明确裁决顺序 + 锁定安全底线**：`Zone 4 > Zone 3 > Zone 2 > Zone 1`；但零密钥泄露、删资源/付费/外发必确认、对话可逆归档禁误删等安全底线在任何更高分区均**不可降级**。
+3. **自动冲突体检**：随时跑 `python ./scripts/bootstrap_project.py doctor --project .`，自动拦截 `.local/` 误入库、`AGENTS.md` 复制膨胀与跨区互斥指令冲突。
+
 ## 二、双轨主动自进化 SOP（公共基线 + 个人习惯叠加层）
 
 1. **自动捕获 5 类信号**：用户明确纠偏或拍板「以后都这样」；同类缺陷或返工在不同对话**复现 >=2 次**；线上事故、拒审/风控、缓存污染或回退挖出新根因；工具链或平台政策变化导致旧做法失效；规则体检发现重复文件或 `always_on` 逼近预算上限。

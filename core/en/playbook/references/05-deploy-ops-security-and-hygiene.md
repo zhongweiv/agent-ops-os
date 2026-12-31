@@ -37,6 +37,7 @@ See [paid-testing-policy.md](../../modules/paid-testing-policy.md):
 ## 5. Tool Routing, Tab Cleanup & Email Hygiene
 
 1. **CLI/API first with automatic fallback**: Prefer scripts/CLIs over clicking UIs. Route browser/desktop tools via [browser-and-desktop-routing.md](../../modules/browser-and-desktop-routing.md); never bypass anti-automation guards — hand off staged drafts for manual publish in a normal browser.
-2. **Close temporary tabs immediately**: Follow [browser-tab-cleanup.md](../../modules/browser-tab-cleanup.md); never close the user's pre-existing business tabs.
-3. **Email 3-place check & exact mark-read**: Always inspect inbox, all unread labels, and spam (leaving spam untouched). Mark read strictly by reviewed thread ID — never bulk-mark-all. Never echo keys, passwords, or one-time tokens from emails.
-4. **Zero credential leaks**: API keys, secrets, refresh tokens, SSH keys, and full `.env` files never enter chat, logs, docs, or Git.
+2. **Close temporary tabs immediately**: Follow [browser-tab-cleanup.md](../../modules/browser-tab-cleanup.md); never close the user's pre-existing business tabs. When an authorized dashboard session is already open and signed in, finish every in-scope task cleanly in that pass instead of deferring leftovers.
+3. **Reuse one conversation for recurring patrols**: Scheduled patrols/reviews use `--reuse-conversation` so sidebars stay clean instead of spawning dozens of duplicate threads.
+4. **Email 3-place check & exact mark-read**: Always inspect inbox, all unread labels, and spam (leaving spam untouched). Mark read strictly by reviewed thread ID — never bulk-mark-all. Never echo keys, passwords, or one-time tokens from emails.
+5. **Zero credential leaks**: API keys, secrets, refresh tokens, SSH keys, and full `.env` files never enter chat, logs, docs, or Git.
