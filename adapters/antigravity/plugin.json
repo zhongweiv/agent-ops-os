@@ -1,0 +1,18 @@
+{
+  "name": "agent-ops-os",
+  "displayName": "AgentOps OS",
+  "version": "1.0.0",
+  "description": "Self-evolving multi-track AI Agent Ops OS: 12-gate dual review, anti-regression engineering, zero-downtime releases, visual QA, SEO/GEO growth, and cross-project evolution.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Bootstrap this project with AgentOps OS dual pinned tracks and a control tower",
+    "Run a 7-dimension pre-change audit on my proposed feature before writing code",
+    "Draft a cross-track handover ticket with live-code verification and receipt format"
+  ],
+  "author": {
+    "name": "zhongweiv",
+    "url": "https://github.com/zhongweiv"
+  },
+  "homepage": "https://github.com/zhongweiv/agent-ops-os",
+  "repository": "https://github.com/zhongweiv/agent-ops-os"
+}

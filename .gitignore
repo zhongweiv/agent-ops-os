@@ -1,0 +1,17 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.tmp
+*.bak
+
+# Local private state & evolution reports (never commit)
+.local/
+.evolution-state.json
+miner-state.json
+reports/
+evolution-local.md
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

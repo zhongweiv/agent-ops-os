@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate release bundle
+        run: python scripts/validate.py --check-adapters --skip-git-author
+
+      - name: Extract changelog notes and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          NOTES_FILE="$(mktemp)"
+          python - "$VER" "$NOTES_FILE" <<'PY'
+          import sys, re
+          ver, out = sys.argv[1], sys.argv[2]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          body = m.group(1).strip() if m else f"Automated release {ver}."
+          open(out, "w", encoding="utf-8").write(body + "\n")
+          PY
+          gh release create "$TAG" --title "AgentOps OS $TAG" --notes-file "$NOTES_FILE"
