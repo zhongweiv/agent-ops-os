@@ -43,7 +43,7 @@ AI engines retrieve, rerank, synthesize, and cite differently from blue-link sea
 **North Star**: Verified positive-ROI customer acquisition / controlled CAC & payback (never "0 disapprovals" alone).
 
 1. **Full 5-stage funnel diagnostics**: Track every campaign/keyword across `impression -> CTR -> signup -> activation -> first paid -> repeat LTV`. Low CTR fixes creative; high click / low signup fixes landing page; signup / zero paid triggers immediate joint forensics with `[Ops]` and `[Debug]`.
-2. **Dynamic reallocation & kill discipline**: Reallocate spend weekly from wasted/high-CPA queries to proven winners, test long-tail variants and new high-intent angles/channels, and **auto-pause or downgrade patrol frequency when active spend is 0**.
+2. **Dynamic reallocation & kill discipline**: Reallocate spend weekly from wasted/high-CPA queries to proven winners, test long-tail variants and new high-intent angles/channels, and **delete high-frequency patrols cleanly when active spend is 0 or an account is paused long-term (archive the config under `.local/archive/` if needed; never leave retired tasks disabled as clutter)**.
 3. **Weekly intelligence export**: Feed converting terms, wasted negative-intent patterns, and landing-page friction straight to `[SEO]` and `[Ops]` every cycle so paid spend compounds organic growth.
 
 ---
@@ -100,6 +100,6 @@ AI engines retrieve, rerank, synthesize, and cite differently from blue-link sea
 **North Star**: Net business outcome growth, zero multi-track drift, and crisp owner focus.
 
 1. **Executive cockpit (`<= 15 KB`)**: Keep `.local/control-tower.md` strictly as a live decision cockpit (global scorecard, Top 2 bottlenecks, MECE roster + `.local/roles/*-os.md` links, open `REQ-*` only). Archive history under `.local/archive/`.
-2. **4-Wave DAG orchestration & relay sweep**: Guarantee upstream waves finish before downstream waves execute, run `agentops relay` weekly, and pause idle/zero-spend schedules promptly.
+2. **4-Wave DAG orchestration & relay sweep**: Guarantee upstream waves finish before downstream waves execute, run `agentops relay` weekly, and delete deprecated, expired, or zero-spend schedules cleanly (archiving configs locally instead of leaving disabled clutter).
 3. **Rotating single-track deep audits**: Audit 1-2 tracks deeply every week with `agentops audit-track` plus qualitative challenge across all 6 rubric dimensions; issue `COURSE_CORRECTION` tickets with 7-day re-audit gates whenever a track slips into vanity busywork.
 4. **One-page owner decision brief**: Absorb cross-track noise and escalate only clear, data-backed decisions requiring owner approval.

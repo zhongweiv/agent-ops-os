@@ -41,6 +41,8 @@ agentops audit-track --project . --role all --lang zh
 agentops audit-track --project . --role seo --lang zh --emit-ticket
 ```
 
+- **弃用定时彻底删除（不留停用堆砌）**：凡已弃用、被替代或长期零预算空转的定时任务，一律直接删除（如需留痕可将原配置归档至 `.local/archive/`），严禁仅设为停用长期堆积在定时看板里。
+
 ## 五、极简经营驾驶舱（`<= 15 KB`）
 
 `agentops doctor` 强制检查 `.local/control-tower.md <= 15 KB`，历史流水统一归档至 `.local/archive/`，让所有分线秒读战略全局。

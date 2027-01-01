@@ -905,7 +905,7 @@ north_star: "{ns}"
 | 20% 热点 | <窗口快捕> | <新发布/热议> | <捕获指标> | `D+3` | <阈值> |
 | 20% 拓展 | <ICE 实验> | <缺口分析> | <验证信号> | `D+14` | <阈值> |
 
-## 6. 已淘汰打法与停用空转记录（Kill Log）
+## 6. 已淘汰打法与已删除弃用定时记录（Kill Log）
 | 日期 | 淘汰项 | 原因与数据 | 替代去向 |
 | --- | --- | --- | --- |
 | `{today}` | (初始化暂无) | - | - |
@@ -955,7 +955,7 @@ north_star: "{ns}"
 | 20% Trend | <24h capture> | <live spike> | <capture metric> | `D+3` | <threshold> |
 | 20% Expand | <ICE experiment> | <gap analysis> | <validation signal> | `D+14` | <threshold> |
 
-## 6. Kill Log (Retired Zero-ROI Tactics & Idle Patrols)
+## 6. Kill Log (Retired Zero-ROI Tactics & Deleted Deprecated Schedules)
 | Date | Retired Item | Evidence / Reason | Replacement |
 | --- | --- | --- | --- |
 | `{today}` | (none yet) | - | - |

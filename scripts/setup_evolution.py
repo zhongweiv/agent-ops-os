@@ -269,7 +269,7 @@ def _job_prompt(role: str, tier: str, lang: str, tz: str) -> str:
             return (
                 f"【Wave 4 周四中盘纠偏｜coordinator】"
                 f"执行 `agentops relay` 收拢滞留工单，运行 `agentops audit-track --project . --role all` "
-                f"检查各线止损线、空转定时与跑偏指标；发现异常直推纠偏单。"
+                f"检查各线止损线、删除弃用/空转定时（不留停用堆砌）并纠偏跑偏指标；发现异常直推纠偏单。"
             )
         return (
             f"【Wave {ROLE_WAVE_META[role][0]} 周一深度复盘与边界扩张｜{role}（{tz}）】"
@@ -289,7 +289,7 @@ def _job_prompt(role: str, tier: str, lang: str, tz: str) -> str:
         return (
             "[Wave 4 Thursday Mid-Week Course-Correction | coordinator] "
             "Run `agentops relay`, execute `agentops audit-track --project . --role all`, "
-            "check stop-loss lines and idle patrols, and issue COURSE_CORRECTION tickets on drift."
+            "check stop-loss lines, delete deprecated or idle schedules cleanly instead of leaving disabled clutter, and issue COURSE_CORRECTION tickets on drift."
         )
     return (
         f"[Wave {ROLE_WAVE_META[role][0]} Monday Deep Review & Expansion | {role} ({tz})] "

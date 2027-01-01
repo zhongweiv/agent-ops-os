@@ -31,7 +31,7 @@ Every specialist executes this loop continuously:
    - **20% Boundary Expansion (ICE Backlog)**: test 1-2 new channels, formats, or ecosystems every 14 days; promote winners or kill zeros decisively.
 5. **Stage 4 - Full-Funnel Causal Attribution**: Never stop at "submitted" or "shipped." Track the full chain: `live -> crawled/indexed -> ranked/rated -> clicks/UV -> activation -> paid/retention`.
 6. **Stage 5 - 6-Dimension Failure Autopsy**: When an action yields zero traction, diagnose exactly which link broke before retrying: (1) not live/indexed? (2) zero real demand? (3) wrong hook/format for platform audience? (4) weak authority/rating/freshness? (5) post-click landing/product friction? (6) wrong channel for buyer -> kill immediately!
-7. **Stage 6 - Strategy, Channel & Cadence Self-Evolution**: Every 14 days, update `.local/roles/<role>-os.md`: log what won, kill what stalled twice, retire idle patrols, and record new lessons into defensive (safety/reliability) or offensive (growth/leverage) evolution loops.
+7. **Stage 6 - Strategy, Channel & Cadence Self-Evolution**: Every 14 days, update `.local/roles/<role>-os.md`: log what won, kill what stalled twice, delete deprecated, superseded, or zero-budget idle schedules cleanly (archive prompts under `.local/archive/` if needed; never leave retired automations disabled as dashboard clutter), and record new lessons into defensive (safety/reliability) or offensive (growth/leverage) evolution loops.
 
 ## 3. MECE Single-Owner Law (Zero Split Ownership)
 
@@ -59,7 +59,7 @@ Publish compact handoff summaries to `.local/signals/<role>.json` (`updated_at`,
 2. **Evidence Integrity**: Does every active item carry a demand source, target window, and kill line?
 3. **External Learning & Freshness**: Has the role benchmarked external best practices and updated its 14-day plan within `<= 14` days?
 4. **MECE & Handoff Hygiene**: Zero overlapping ownership, zero stale `>24h` tickets, zero silent `pending_relay` items.
-5. **Kill Discipline**: Are zero-ROI experiments and idle patrols retired promptly instead of kept alive out of habit?
+5. **Kill Discipline**: Are zero-ROI experiments cut and deprecated/idle schedules deleted cleanly instead of left disabled as clutter?
 6. **Strategic Alignment**: Does the track's 60/20/20 mix serve the project's #1 bottleneck right now?
 
 On drift, issue a `COURSE_CORRECTION` ticket (`agentops audit-track --emit-ticket`) with explicit corrective criteria and a 7-day re-audit gate.

@@ -43,6 +43,8 @@ agentops audit-track --project . --role all
 agentops audit-track --project . --role seo --emit-ticket
 ```
 
+- **Delete deprecated schedules cleanly (no disabled clutter)**: Deprecated, superseded, or long-term zero-spend schedules must be deleted cleanly (optionally archived under `.local/archive/`) rather than left disabled cluttering the dashboard.
+
 ## 5. Executive Cockpit Budget (`<= 15 KB`)
 
 `agentops doctor` enforces `.local/control-tower.md <= 15 KB` so every track reads live strategy in seconds instead of drowning in historical logs. Archive completed history under `.local/archive/`.

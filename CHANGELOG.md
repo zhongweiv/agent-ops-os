@@ -3,6 +3,11 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.1] - 2027-01-01
+
+### Changed
+- **Delete deprecated schedules cleanly instead of leaving disabled clutter**: Updated `core/{en,zh}/modules/role-mastery.md`, `core/{en,zh}/playbook/references/08-role-mastery-and-growth-flywheel.md`, `scripts/bootstrap_project.py` Kill Log headings, `scripts/setup_evolution.py` mid-week audit prompts, and `docs/{,zh/}guide/role-mastery.md` to require deleting deprecated, superseded, or long-term zero-spend scheduled automations cleanly (optionally archiving configs under `.local/archive/`) instead of leaving them disabled as dashboard clutter.
+
 ## [2.0.0] - 2027-01-01
 
 ### Added
