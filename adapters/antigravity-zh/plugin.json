@@ -1,7 +1,7 @@
 {
   "name": "agent-ops-os-zh",
   "displayName": "AgentOps OS (简体中文)",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "可自进化的多线 AI Agent 协作操作系统：12 关双盲互审、反回归工程、零停机发布、视觉验收、增长与跨项目进化。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

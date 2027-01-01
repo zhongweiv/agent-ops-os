@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 

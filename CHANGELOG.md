@@ -3,6 +3,11 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.3] - 2027-01-02
+
+### Changed
+- **Controlled historical backfill after mislabeling/wrong-status bug fixes (`core-os.md` §3, `pre-change-deep-audit.md` §4, Playbook Gate 10, `EVO-042`)**: Require a guarded single-transaction backfill (exact row-count assertion + audit entry + derived-state/cache refresh) whenever correcting stored historical labels is safe for user rights, real accounting, and objective facts, preventing future developers and audits from re-triaging resolved noise as open bugs. Real amounts, balance movements, and genuine failure records remain strictly immutable.
+
 ## [2.0.2] - 2027-01-01
 
 ### Changed

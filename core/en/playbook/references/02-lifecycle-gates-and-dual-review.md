@@ -59,7 +59,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 - **Exit**: All nodes on identical target image, health `ok`, valid rollback backup, healthy disk headroom.
 
 ## Gate 10 - Post-Deploy Live Verification & Cache Invalidation
-- **Do**: Check 15-30 min container logs for zero `ERROR`/`PANIC`/restarts and unaffected sibling services; invalidate L1, shared Redis, and exact CDN URLs; verify consistent `ETag` across repeated public reads and `401` + `Cache-Control: no-store` on anonymous admin/private endpoints; visually re-check live desktop & mobile pages; audit real ledger entries and revoke temporary test keys.
+- **Do**: Check 15-30 min container logs for zero `ERROR`/`PANIC`/restarts and unaffected sibling services; invalidate L1, shared Redis, and exact CDN URLs; verify consistent `ETag` across repeated public reads and `401` + `Cache-Control: no-store` on anonymous admin/private endpoints; visually re-check live desktop & mobile pages; audit real ledger entries and revoke temporary test keys; for mislabeling/wrong-status bug fixes where backfilling historical labels is safe for users and real accounting, execute a guarded single-transaction backfill with an audit entry and verify derived status views clear cleanly (preventing repeat triage).
 - **Red line**: Never declare launch complete before post-deploy live verification; roll back immediately on anomaly.
 - **Exit**: Live functionality, data, performance, security, and rendering all verified.
 

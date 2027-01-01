@@ -24,6 +24,7 @@ Before editing any code, config, script, database schema, deployment workflow, o
 
 ## 4. Full Blast Radius & Sibling Sweep
 - Search every caller, shared component, type, import/export tool, locale file, template, deploy script, and sibling branch so the entire class of bug is closed in one pass.
+- **Controlled historical backfill for mislabeled records**: After fixing a mislabeling, misclassification, or wrong-status bug, if correcting existing stored labels has zero impact on user rights, real accounting, or objective facts, run a guarded single-transaction backfill (exact predicates + row-count assertion + audit log + refresh derived summaries/status views) so future developers and audits do not re-open old noise as an unfixed bug. Never rewrite real amounts, balance movements, or genuine failures.
 - Never hardcode live prices or discounts in landing pages, comparisons, locales, or FAQs; invalidate L1, shared cache, and exact CDN URLs after pricing/catalog changes and verify live parity.
 
 ## 5. Multi-Viewport, Cross-Platform & Full-State UI/UE
