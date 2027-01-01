@@ -336,6 +336,10 @@ def gate_adapter_drift() -> list[str]:
 
 def gate_scripts_and_conflicts() -> list[str]:
     errs: list[str] = []
+    import agentops  # noqa: E402
+
+    if agentops.VERSION != build_adapters.VERSION:
+        errs.append(f"[version] mismatch: agentops.VERSION={agentops.VERSION} != build_adapters.VERSION={build_adapters.VERSION}")
     with tempfile.TemporaryDirectory() as td:
         for base in (ROOT / "scripts", ROOT / "adapters"):
             for pyf in sorted(base.rglob("*.py")):

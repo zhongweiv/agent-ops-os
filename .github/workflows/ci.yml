@@ -61,7 +61,8 @@ jobs:
             sh "$GITHUB_WORKSPACE/install.sh" --tool all --lang zh --scope project --project "$PROJ_P" --source-repo "$GITHUB_WORKSPACE"
 
           CLI="$HOME_TMP/.agent-ops-os/bin/agentops"
-          HOME="$HOME_TMP" "$CLI" --version | grep -F "1.3.4"
+          EXPECTED_VER="$(python -c "import sys; sys.path.insert(0, '$GITHUB_WORKSPACE/scripts'); import agentops; print(agentops.VERSION)")"
+          HOME="$HOME_TMP" "$CLI" --version | grep -F "$EXPECTED_VER"
           if HOME="$HOME_TMP" "$CLI" unknown-cmd >/dev/null 2>&1; then
             echo "Expected non-zero exit code for unknown-cmd" >&2
             exit 1
@@ -125,8 +126,9 @@ jobs:
             & "$env:GITHUB_WORKSPACE\install.ps1" -Tool all -Lang zh -Scope project -HomeDir $HomeTmp -ProjectDir $ProjP -SourceRepo $env:GITHUB_WORKSPACE
 
             $Cli = Join-Path $HomeTmp ".agent-ops-os\bin\agentops.cmd"
+            $ExpectedVer = python -c "import sys; sys.path.insert(0, r'$env:GITHUB_WORKSPACE\scripts'); import agentops; print(agentops.VERSION)"
             $Ver = & $Cli --version
-            if ($LASTEXITCODE -ne 0 -or $Ver -notmatch "1\.3\.4") { throw "Unexpected version: $Ver" }
+            if ($LASTEXITCODE -ne 0 -or $Ver -notmatch [regex]::Escape($ExpectedVer.Trim())) { throw "Unexpected version: $Ver (expected $ExpectedVer)" }
             & $Cli unknown-cmd *> $null
             if ($LASTEXITCODE -ne 2) { throw "Expected exit code 2 for unknown-cmd, got $LASTEXITCODE" }
             & $Cli verify --tool all --scope global --home-dir $HomeTmp --project $ProjG
