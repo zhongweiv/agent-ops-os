@@ -361,7 +361,7 @@ def cmd_send(args: argparse.Namespace) -> int:
     roster = parse_roster_ids(control_tower_path(project_dir))
     from_role = normalize_role(args.sender)
     to_role = normalize_role(args.to)
-    from_cid = args.from_id or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip() or roster.get(from_role, "")
+    from_cid = args.from_id or roster.get(from_role, "") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
     to_cid = args.to_id or roster.get(to_role, "")
     if not to_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", args.to.strip(), re.I):
         to_cid = args.to.strip()
@@ -391,9 +391,14 @@ def cmd_send(args: argparse.Namespace) -> int:
 
     msg = build_handoff_message(ticket, project_dir)
     pushed, push_note = try_push_agentapi(to_cid, f"[{req_id}] {ticket['title']}", msg, args.no_push)
+    ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
+    ticket["push_note"] = push_note
+    save_ticket(project_dir, ticket)
     print(f"Created {req_id} -> {fp}")
     print(f"State: OPEN | Push: {push_note}")
     if not pushed:
+        if "permissiondenied" in push_note.lower():
+            print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {req_id}' from any main-workspace track (e.g. Coordinator/Mail) to deliver.")
         print(f"Cross-IDE 1-line relay: Read .local/bus/{req_id}.json, audit live state first, then run ticket_bus.py reply --id {req_id}")
     return 0
 
@@ -423,8 +428,13 @@ def cmd_transition(args: argparse.Namespace) -> int:
             f"Title: {ticket['title']}. Note: {args.note.strip()}. Ticket file: .local/bus/{ticket['id']}.json"
         )
         pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] {target_state}", note_msg, args.no_push)
+        ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
+        ticket["push_note"] = push_note
+        save_ticket(project_dir, ticket)
         print(f"Push to sender: {push_note}")
         if not pushed:
+            if "permissiondenied" in push_note.lower():
+                print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {ticket['id']}' from any main-workspace track to deliver.")
             print(f"Cross-IDE 1-line relay: Check .local/bus/{ticket['id']}.json ({target_state})")
     elif target_state == "APPROVED":
         note_msg = (
@@ -432,6 +442,9 @@ def cmd_transition(args: argparse.Namespace) -> int:
             f"Title: {ticket['title']}. Note: {args.note.strip()}. Proceed per .local/bus/{ticket['id']}.json"
         )
         pushed, push_note = try_push_agentapi(ticket.get("to_conv_id", ""), f"[{ticket['id']}] APPROVED", note_msg, args.no_push)
+        ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
+        ticket["push_note"] = push_note
+        save_ticket(project_dir, ticket)
         print(f"Push to assignee: {push_note}")
     return 0
 
@@ -457,7 +470,7 @@ def cmd_reply(args: argparse.Namespace) -> int:
         roster = parse_roster_ids(control_tower_path(project_dir))
         replier_label = args.sender.strip() or "dev"
         recipient_label = args.to.strip() or "coordinator"
-        replier_cid = args.from_id.strip() or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip() or roster.get(normalize_role(replier_label), "")
+        replier_cid = args.from_id.strip() or roster.get(normalize_role(replier_label), "") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
         recipient_cid = args.to_id.strip() or roster.get(normalize_role(recipient_label), "")
         if not recipient_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", recipient_label, re.I):
             recipient_cid = recipient_label
@@ -497,10 +510,99 @@ def cmd_reply(args: argparse.Namespace) -> int:
 
     msg = build_receipt_message(ticket)
     pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] Receipt: {target_state}", msg, args.no_push)
+    ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
+    ticket["push_note"] = push_note
+    save_ticket(project_dir, ticket)
     print(f"Receipt saved for {ticket['id']} ({target_state}) | Push: {push_note}")
     if not pushed:
+        if "permissiondenied" in push_note.lower():
+            print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {ticket['id']}' from any main-workspace track to deliver.")
         print(f"Cross-IDE 1-line relay: Review receipt in .local/bus/{ticket['id']}.json")
     return 0
+
+
+def cmd_relay(args: argparse.Namespace) -> int:
+    project_dir = Path(args.project).resolve()
+    if not project_dir.is_dir():
+        raise SystemExit(f"Project directory does not exist: {project_dir}")
+
+    bdir = bus_dir(project_dir)
+    if args.id:
+        targets = [load_ticket(project_dir, args.id)]
+    else:
+        targets = []
+        if bdir.exists():
+            for fp in sorted(bdir.glob("*.json")):
+                try:
+                    t = json.loads(fp.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if t.get("state") != "CLOSED" and t.get("push_status") == "pending_relay":
+                    targets.append(t)
+
+    if not targets:
+        print("No pending_relay tickets to deliver.")
+        return 0
+
+    roster = {} if args.no_refresh_ids else parse_roster_ids(control_tower_path(project_dir))
+    failed = 0
+    for ticket in targets:
+        rid = ticket["id"]
+        state = str(ticket.get("state", "OPEN")).upper()
+        if roster:
+            fr_role = normalize_role(str(ticket.get("from", "")))
+            to_role = normalize_role(str(ticket.get("to", "")))
+            if fr_role in roster:
+                ticket["from_conv_id"] = roster[fr_role]
+            if to_role in roster:
+                ticket["to_conv_id"] = roster[to_role]
+
+        if state in {"OPEN", "APPROVED"}:
+            recipient = str(ticket.get("to_conv_id", "")).strip()
+            if state == "OPEN":
+                msg = build_handoff_message(ticket, project_dir)
+                title = f"[{rid}] {ticket.get('title', '')}"
+            else:
+                msg = (
+                    f"[Cross-Track Approval {now_short()} {rid} state=APPROVED] "
+                    f"Title: {ticket.get('title', '')}. Note: {ticket.get('last_note', '')}. Proceed per .local/bus/{rid}.json"
+                )
+                title = f"[{rid}] APPROVED"
+        elif state in {"DONE", "BLOCKED"}:
+            recipient = str(ticket.get("from_conv_id", "")).strip()
+            msg = build_receipt_message(ticket)
+            title = f"[{rid}] Receipt: {state}"
+        elif state == "AUDITED":
+            recipient = str(ticket.get("from_conv_id", "")).strip()
+            msg = (
+                f"[Cross-Track Update {now_short()} {rid} state=AUDITED] "
+                f"Title: {ticket.get('title', '')}. Note: {ticket.get('last_note', '')}. Ticket file: .local/bus/{rid}.json"
+            )
+            title = f"[{rid}] AUDITED"
+        else:
+            print(f"Skip {rid} (state={state}: no relay action needed)")
+            continue
+
+        if args.dry_run:
+            print(f"[dry-run] Would relay {rid} ({state}) -> {recipient} | title={title}")
+            continue
+
+        pushed, push_note = try_push_agentapi(recipient, title, msg, no_push=False)
+        ts = now_iso()
+        ticket["updated_at"] = ts
+        ticket["push_status"] = "delivered" if pushed else "pending_relay"
+        ticket["push_note"] = push_note
+        ticket.setdefault("history", []).append({
+            "at": ts,
+            "state": state,
+            "actor": "relay",
+            "note": f"Relay {'delivered' if pushed else 'failed'}: {push_note}",
+        })
+        save_ticket(project_dir, ticket)
+        print(f"Relay {rid} ({state}) -> {recipient[:8] if recipient else 'MISSING'}: {push_note}")
+        if not pushed:
+            failed += 1
+    return 1 if failed else 0
 
 
 def cmd_close(args: argparse.Namespace) -> int:
@@ -527,7 +629,7 @@ def cmd_status(args: argparse.Namespace) -> int:
 
     files = sorted(bdir.glob("*.json"))
     now_dt = datetime.datetime.now().astimezone()
-    rows: list[tuple[str, str, str, str, str, str, bool]] = []
+    rows: list[tuple[str, str, str, str, str, str, str, bool]] = []
     for fp in files:
         try:
             t = json.loads(fp.read_text(encoding="utf-8"))
@@ -545,7 +647,8 @@ def cmd_status(args: argparse.Namespace) -> int:
                 stale = age_h >= args.stale_hours
             except ValueError:
                 pass
-        rows.append((t.get("id", fp.stem), state, t.get("from", ""), t.get("to", ""), upd[:16], t.get("title", ""), stale))
+        push_st = str(t.get("push_status", ""))
+        rows.append((t.get("id", fp.stem), state, push_st, t.get("from", ""), t.get("to", ""), upd[:16], t.get("title", ""), stale))
 
     if not rows:
         print("All tickets closed (0 open).")
@@ -555,13 +658,19 @@ def cmd_status(args: argparse.Namespace) -> int:
     print("| --- | --- | --- | --- | --- | --- | --- |")
     open_count = 0
     stale_count = 0
-    for rid, state, fr, to, upd, title, stale in rows:
+    pending_relay_count = 0
+    for rid, state, push_st, fr, to, upd, title, stale in rows:
         if state != "CLOSED":
             open_count += 1
         if stale:
             stale_count += 1
-        print(f"| `{rid}` | `{state}` | {fr} | {to} | {upd} | {'YES' if stale else 'no'} | {title} |")
-    print(f"\nSummary: total={len(rows)}, open={open_count}, stale(>={args.stale_hours}h)={stale_count}")
+        state_cell = f"`{state}`"
+        if state != "CLOSED" and push_st == "pending_relay":
+            pending_relay_count += 1
+            state_cell = f"`{state}` (pending_relay)"
+        print(f"| `{rid}` | {state_cell} | {fr} | {to} | {upd} | {'YES' if stale else 'no'} | {title} |")
+    extra = f", pending_relay={pending_relay_count}" if pending_relay_count else ""
+    print(f"\nSummary: total={len(rows)}, open={open_count}, stale(>={args.stale_hours}h)={stale_count}{extra}")
     return 0
 
 
@@ -611,6 +720,12 @@ def main() -> int:
     p_cl.add_argument("--id", required=True, help="Ticket ID.")
     p_cl.add_argument("--note", default="Verified and closed", help="Closure note.")
 
+    p_rl = sub.add_parser("relay", help="Re-push pending_relay tickets from a main-workspace track (refreshes roster IDs).")
+    p_rl.add_argument("--project", default=".", help="Project root directory.")
+    p_rl.add_argument("--id", default="", help="Optional specific ticket ID; omit to relay all pending_relay open tickets.")
+    p_rl.add_argument("--dry-run", action="store_true", help="Preview target conversation IDs without sending.")
+    p_rl.add_argument("--no-refresh-ids", action="store_true", help="Keep stored conversation IDs instead of refreshing from control-tower roster.")
+
     p_st = sub.add_parser("status", help="Show deterministic ticket closure status.")
     p_st.add_argument("--project", default=".", help="Project root directory.")
     p_st.add_argument("--open-only", action="store_true", help="Hide CLOSED tickets.")
@@ -625,6 +740,8 @@ def main() -> int:
         return cmd_reply(args)
     if args.command == "close":
         return cmd_close(args)
+    if args.command == "relay":
+        return cmd_relay(args)
     return cmd_status(args)
 
 

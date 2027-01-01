@@ -440,6 +440,85 @@ class TestTicketBus(unittest.TestCase):
                         else:
                             os.environ[k] = v
 
+    def test_roster_first_sender_id_pending_relay_and_relay_cmd(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = Path(td) / "proj"
+            (proj / ".local").mkdir(parents=True)
+            ct = (
+                "# Control Tower\n\n"
+                "## 1. 角色分工\n\n"
+                "| 角色 | 直达 |\n"
+                "| --- | --- |\n"
+                "| 【邮箱】收信 | [打开](conversation://55555555-5555-5555-5555-555555555555) |\n"
+                "| 【广告】投放 | [打开](conversation://66666666-6666-6666-6666-666666666666) |\n\n"
+                "## 6. 跨线待开发需求\n\n"
+                "| 编号 | 提出方 | 需求描述 | 模块 | 状态 |\n"
+                "| --- | --- | --- | --- | --- |\n"
+            )
+            (proj / ".local" / "control-tower.md").write_text(ct, encoding="utf-8")
+
+            fail_py = Path(td) / "fail_agentapi.py"
+            fail_py.write_text("import sys; sys.stderr.write('PermissionDenied: cross-project\\n'); sys.exit(1)\n", encoding="utf-8")
+            fail_shim = Path(td) / ("fail.cmd" if os.name == "nt" else "fail")
+            if os.name == "nt":
+                fail_shim.write_text(f'@echo off\r\n"{sys.executable}" "{fail_py}" %*\r\n', encoding="utf-8")
+            else:
+                fail_shim.write_text(f'#!/usr/bin/env sh\nexec "{sys.executable}" "{fail_py}" "$@"\n', encoding="utf-8")
+                fail_shim.chmod(0o755)
+
+            # Isolated scheduled automation runs with its own ANTIGRAVITY_CONVERSATION_ID
+            env_fail = {
+                "AGENT_OPS_OS_AGENTAPI": str(fail_shim),
+                "ANTIGRAVITY_CONVERSATION_ID": "99999999-9999-9999-9999-999999999999",
+            }
+            p_send = run_py(
+                SCRIPTS / "ticket_bus.py", "send",
+                "--project", str(proj), "--id", "mail-test-relay",
+                "--from", "mail", "--to", "ads",
+                "--title", "核实通知", "--mode", "read-only",
+                "--body", "测试跨项目隔离落盘", env=env_fail,
+            )
+            self.assertEqual(p_send.returncode, 0, p_send.stderr)
+            self.assertIn("agentops relay", p_send.stdout)
+
+            fp = proj / ".local" / "bus" / "mail-test-relay.json"
+            data = json.loads(fp.read_text(encoding="utf-8"))
+            self.assertEqual(data["from_conv_id"], "55555555-5555-5555-5555-555555555555")
+            self.assertEqual(data["to_conv_id"], "66666666-6666-6666-6666-666666666666")
+            self.assertEqual(data["push_status"], "pending_relay")
+
+            p_st = run_py(SCRIPTS / "ticket_bus.py", "status", "--project", str(proj), "--open-only")
+            self.assertIn("pending_relay", p_st.stdout)
+            self.assertIn("pending_relay=1", p_st.stdout)
+
+            # Simulate legacy ticket created before fix with isolated automation from_conv_id
+            data["from_conv_id"] = "99999999-9999-9999-9999-999999999999"
+            fp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+            ok_log = Path(td) / "relay_ok.jsonl"
+            ok_py = Path(td) / "ok_agentapi.py"
+            ok_py.write_text(
+                f"import json, sys; open({str(ok_log)!r}, 'a', encoding='utf-8').write(json.dumps(sys.argv[1:], ensure_ascii=False) + '\\n')\n",
+                encoding="utf-8",
+            )
+            ok_shim = Path(td) / ("ok.cmd" if os.name == "nt" else "ok")
+            if os.name == "nt":
+                ok_shim.write_text(f'@echo off\r\n"{sys.executable}" "{ok_py}" %*\r\n', encoding="utf-8")
+            else:
+                ok_shim.write_text(f'#!/usr/bin/env sh\nexec "{sys.executable}" "{ok_py}" "$@"\n', encoding="utf-8")
+                ok_shim.chmod(0o755)
+
+            p_rel = run_py(
+                SCRIPTS / "ticket_bus.py", "relay",
+                "--project", str(proj), env={"AGENT_OPS_OS_AGENTAPI": str(ok_shim)},
+            )
+            self.assertEqual(p_rel.returncode, 0, p_rel.stdout + p_rel.stderr)
+            repaired = json.loads(fp.read_text(encoding="utf-8"))
+            self.assertEqual(repaired["from_conv_id"], "55555555-5555-5555-5555-555555555555")
+            self.assertEqual(repaired["push_status"], "delivered")
+            seen = json.loads(ok_log.read_text(encoding="utf-8").strip())
+            self.assertIn("66666666-6666-6666-6666-666666666666", seen)
+
 
 class TestInstallAndUninstall(unittest.TestCase):
     def test_all_clients_install_update_uninstall_purge_preserves_user_rules(self) -> None:

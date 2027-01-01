@@ -3,6 +3,14 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.6] - 2027-01-01
+
+### Added
+- **`agentops relay` & `pending_relay` tracking (`EVO-040`)**: Added `relay` subcommand to `scripts/ticket_bus.py` and `scripts/agentops.py` to re-push tickets that were persisted locally when isolated scheduled automations hit cross-project `PermissionDenied`. Automatically refreshes `from_conv_id` and `to_conv_id` from `.local/control-tower.md` roster by default and surfaces `pending_relay` inside `agentops status`.
+
+### Fixed
+- **Roster-first `from_conv_id` resolution**: Updated `cmd_send` and ad-hoc `cmd_reply` inside `scripts/ticket_bus.py` to resolve known role IDs from `.local/control-tower.md` before falling back to `ANTIGRAVITY_CONVERSATION_ID`, preventing isolated scheduled automations from stamping unreachable return addresses onto main-workspace tickets.
+
 ## [1.3.5] - 2027-01-01
 
 ### Added

@@ -19,6 +19,7 @@
 | `agentops transition` | Advance state (`AUDITED` / `APPROVED` / `VERIFIED` / `BLOCKED`) | `--id`, `--state`, `--actor`, `--note`, `--no-push` |
 | `agentops reply` | Emit `DONE` or `BLOCKED` return receipt to sender (supports ad-hoc receipts) | `--id`, `--from`, `--to` (for ad-hoc), `--status DONE\|BLOCKED`, `--sha`, `--tests`, `--summary` / `--summary-file`, `--no-push` |
 | `agentops close` | Close ticket after independent verification | `--id`, `--note` |
+| `agentops relay` | Re-push `pending_relay` tickets from a main-workspace track (refreshes roster IDs) | `--id` (optional), `--dry-run`, `--no-refresh-ids` |
 | `agentops status` | Deterministic open/stale ticket listing (all `*.json`) | `--open-only`, `--stale-hours 24` |
 
 ## Self-Evolution & Maintenance

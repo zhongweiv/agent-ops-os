@@ -32,6 +32,9 @@ agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
 # Sender verifies and closes
 agentops close --project . --id retry-backoff-fix --note "Diff and live check passed"
 
+# Re-push tickets marked pending_relay (e.g. written by isolated scheduled automations)
+agentops relay --project .
+
 # Deterministic closure audit (scans all *.json tickets, never guess from chat history)
 agentops status --project . --open-only --stale-hours 24
 ```

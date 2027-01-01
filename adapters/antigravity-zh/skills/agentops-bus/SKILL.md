@@ -35,6 +35,9 @@ agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
 # 发起方复审通过后结项
 agentops close --project . --id retry-backoff-fix --note "diff 与实测均通过"
 
+# 在主工作区分线补推 pending_relay 工单（例如定时巡检跨项目隔离留盘的工单）
+agentops relay --project .
+
 # 100% 确定性查全部未闭环/超期工单（扫描 *.json，告别翻聊天猜）
 agentops status --project . --open-only --stale-hours 24
 ```

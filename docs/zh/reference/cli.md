@@ -19,6 +19,7 @@
 | `agentops transition` | 推进状态（`AUDITED`/`APPROVED`/`VERIFIED`/`BLOCKED`） | `--id`、`--state`、`--actor`、`--note`、`--no-push` |
 | `agentops reply` | 提交 `DONE`/`BLOCKED` 完工回执（支持无前置单号直推） | `--id`、`--from`、`--to`（临时单）、`--status DONE\|BLOCKED`、`--sha`、`--tests`、`--summary` / `--summary-file`、`--no-push` |
 | `agentops close` | 复审通过后结项 | `--id`、`--note` |
+| `agentops relay` | 在主工作区分线补推 `pending_relay` 工单（自动刷新看板会话 ID） | `--id`（可选）、`--dry-run`、`--no-refresh-ids` |
 | `agentops status` | 确定性查询全部未闭环与超期工单（`*.json`） | `--open-only`、`--stale-hours 24` |
 
 ## 自主进化与维护
