@@ -1,7 +1,7 @@
 {
   "name": "agent-ops-os",
   "displayName": "AgentOps OS",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "Self-evolving multi-track AI Agent Ops OS: 12-gate dual review, anti-regression engineering, zero-downtime releases, visual QA, SEO/GEO growth, and cross-project evolution.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

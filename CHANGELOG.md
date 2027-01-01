@@ -3,6 +3,12 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.5] - 2027-01-01
+
+### Added
+- **Capture & recording secret hygiene (`EVO-038`)**: Extended zero-leak policy in `core/{en,zh}/playbook/references/05-deploy-ops-security-and-hygiene.md` to explicitly cover screenshots, screen recordings, and demo videos, requiring teams to mask or omit hidden/internal sensitive operations before recording.
+- **Save-and-reopen persistence QA (`EVO-039`)**: Added end-to-end round-trip persistence verification (`real input -> save -> reopen/reload -> assert persisted state`) and full fix-and-retest gating to `core/{en,zh}/playbook/references/04-ui-ux-and-visual-acceptance.md`.
+
 ## [1.3.4] - 2027-01-01
 
 ### Fixed

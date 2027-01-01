@@ -38,3 +38,4 @@ Applies to all websites, consoles, mobile pages, interactive components, and HTM
 - **Game**: Frame pacing stability, save-game backward compatibility, aspect-ratio safe zones, controller/keyboard/audio sanity.
 - **Backend / CLI / SDK**: Deterministic exit codes, `--help`/`--dry-run` safety, cross-OS paths, SemVer compatibility, consumer fan-out checklist.
 - **Full-state sweep & local-first visuals**: When a user reports 1 visual issue, sweep ALL related states (logged-out, logged-in, modals, drawers, hover/click jitter). Generate and QA visual/media assets locally before uploading to production servers or CDNs.
+- **Save-and-reopen persistence QA**: For data-entry, edit, or settings flows, verify end-to-end in a real client or simulator (`real input -> save -> reopen/reload -> assert persisted state`) before release; fix defects and retest the full cycle before publishing.

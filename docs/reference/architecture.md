@@ -4,7 +4,7 @@ AgentOps OS compiles one bilingual source tree (`core/en/` and `core/zh/`) into 
 
 ## Source-to-Adapter Compilation
 
-- `core/en/` and `core/zh/`: 1:1 mirrored `core-os.md`, 7-chapter `playbook/` + `evolution-log.md` (`EVO-001` - `EVO-037`), and 15 single-topic `modules/`.
+- `core/en/` and `core/zh/`: 1:1 mirrored `core-os.md`, 7-chapter `playbook/` + `evolution-log.md` (`EVO-001` - `EVO-039`), and 15 single-topic `modules/`.
 - `scripts/build_adapters.py`: rewrites relative links per target layout (including `.agents/skills/` for Cursor and Universal), bundles `bootstrap_project.py` and `ticket_bus.py` inside `skills/*/scripts/`, and enforces `< 12,000 B` on every compiled always-on core file.
 - `scripts/agentops.py`: unified CLI installed into `~/.agent-ops-os/bin/` by `scripts/install_helper.py` (with `verify` routed to `scripts/verify_install.py`).
 

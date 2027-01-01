@@ -144,7 +144,7 @@ class TestAgentOpsCLI(unittest.TestCase):
     def test_version_and_help(self) -> None:
         p = run_py(SCRIPTS / "agentops.py", "--version")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("1.3.4", p.stdout)
+        self.assertIn("1.3.5", p.stdout)
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
@@ -474,7 +474,7 @@ class TestInstallAndUninstall(unittest.TestCase):
             launcher = ao_home / "bin" / ("agentops.cmd" if os.name == "nt" else "agentops")
             p_ver = subprocess.run([str(launcher), "--version"], capture_output=True, text=True, timeout=20)
             self.assertEqual(p_ver.returncode, 0, p_ver.stderr)
-            self.assertIn("1.3.4", p_ver.stdout)
+            self.assertIn("1.3.5", p_ver.stdout)
             p_bad = subprocess.run([str(launcher), "unknown-cmd"], capture_output=True, text=True, timeout=20)
             self.assertEqual(p_bad.returncode, 2, f"expected exit 2, got {p_bad.returncode}: {p_bad.stdout}{p_bad.stderr}")
 
