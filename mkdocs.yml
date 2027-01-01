@@ -92,6 +92,7 @@ nav:
   - Guide:
       - Quickstart: guide/quickstart.md
       - Multi-Track & Ticket Bus: guide/multi-track.md
+      - Proactive Role Mastery & DAG: guide/role-mastery.md
       - 4-Zone Rule Isolation: guide/rule-zones.md
       - Self-Evolution: guide/self-evolution.md
       - 9 Clients & Uninstall: guide/clients.md
@@ -105,6 +106,7 @@ nav:
       - 使用指南:
           - 快速上手: zh/guide/quickstart.md
           - 多线协作与工单总线: zh/guide/multi-track.md
+          - 专家自驱与四波次编排: zh/guide/role-mastery.md
           - 四区规则隔离: zh/guide/rule-zones.md
           - 自主进化引擎: zh/guide/self-evolution.md
           - 9 端适配与卸载: zh/guide/clients.md

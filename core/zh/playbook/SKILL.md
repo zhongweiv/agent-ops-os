@@ -22,6 +22,7 @@ description: >-
 | 零停机发版、单份备份、付费实调控制、高危授权、工具路由、标签页与邮件卫生 | [05-deploy-ops-security-and-hygiene.md](./references/05-deploy-ops-security-and-hygiene.md) |
 | 增长、SEO/GEO、站外发文、配图、短 UTM、付费广告、社群客服与公告运营 | [06-growth-content-ads-and-community.md](./references/06-growth-content-ads-and-community.md) |
 | 判断新规范该写到哪里、防重复建规、规则预算治理、6 步冷启动新项目 | [07-rule-taxonomy-and-evolution.md](./references/07-rule-taxonomy-and-evolution.md) |
+| 9 大职能全球一线实战标准、SEO/GEO 严谨验证、四波次飞轮与总控单线复盘 | [08-role-mastery-and-growth-flywheel.md](./references/08-role-mastery-and-growth-flywheel.md) |
 | 查历史真实踩坑与已升格规范（每次复盘/收口必查必补） | [evolution-log.md](./references/evolution-log.md) |
 
 ## 二、不可跳过的核心主轴（速查）

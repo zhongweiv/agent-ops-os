@@ -2,7 +2,7 @@
 """Unified CLI entry point for AgentOps OS.
 
 Provides a single `agentops` command that works from any project directory:
-  agentops init | refactor | spawn | doctor   -> bootstrap_project.py
+  agentops init | refactor | spawn | doctor | audit-track -> bootstrap_project.py
   agentops send | transition | reply | show | close | relay | status -> ticket_bus.py
   agentops evolve                             -> mine_evolution.py
   agentops schedule                           -> setup_evolution.py
@@ -24,11 +24,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.3.7"
+VERSION = "2.0.0"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 
-BOOTSTRAP_CMDS = {"init", "refactor", "spawn", "doctor"}
+BOOTSTRAP_CMDS = {"init", "refactor", "spawn", "doctor", "audit-track"}
 BUS_CMDS = {"send", "transition", "reply", "show", "close", "relay", "status"}
 
 
@@ -115,7 +115,8 @@ Project Lifecycle:
   init       Initialize a new project (Coordinator first, Dev second)
   refactor   Audit and refactor a legacy project safely (zero deletes)
   spawn      Coordinator-only: add a deduplicated specialist/feature track
-  doctor     1-second health check (zones, gitignore, conflicts, tickets)
+  doctor     1-second health check (zones, gitignore, conflicts, MECE, DAG, tickets)
+  audit-track Coordinator 6-dimension single-track deep audit & course correction
 
 Zero-Copy Ticket Bus:
   send       Create REQ-XX ticket, sync control tower, auto-push via agentapi

@@ -150,7 +150,7 @@ class TestAgentOpsCLI(unittest.TestCase):
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
-        for cmd in ("init", "refactor", "spawn", "doctor", "send", "show", "status", "evolve", "schedule", "verify", "update", "uninstall"):
+        for cmd in ("init", "refactor", "spawn", "doctor", "audit-track", "send", "show", "status", "evolve", "schedule", "verify", "update", "uninstall"):
             self.assertIn(cmd, h.stdout)
 
 
@@ -755,6 +755,88 @@ class TestEvolutionAndScheduler(unittest.TestCase):
             doc = run_py(cli, "doctor", "--project", str(proj), "--offline")
             self.assertEqual(doc.returncode, 0, doc.stdout + doc.stderr)
             self.assertNotIn("duplicates global OS", doc.stdout)
+            self.assertIn("control-tower <= 15 KB", doc.stdout)
+            self.assertIn("no MECE domain overlap", doc.stdout)
+            self.assertIn("role plans fresh <=14d", doc.stdout)
+
+    def test_v2_mece_cockpit_budget_dag_and_audit_track(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = Path(td) / "v2_saas"
+            proj.mkdir()
+            (proj / "package.json").write_text('{"dependencies":{"react":"19.0.0"}}', encoding="utf-8")
+            cli = SCRIPTS / "agentops.py"
+
+            # Init creates compact cockpit and coordinator/dev operating cards
+            p_init = run_py(cli, "init", "--project", str(proj), "--lang", "en", "--offline", "--apply")
+            self.assertEqual(p_init.returncode, 0, p_init.stdout + p_init.stderr)
+            self.assertTrue((proj / ".local" / "roles" / "coordinator-os.md").is_file())
+            self.assertTrue((proj / ".local" / "roles" / "dev-os.md").is_file())
+
+            # Balanced AND daily 4-wave DAG schedules must pass inversion checks cleanly
+            for cadence in ("balanced", "daily"):
+                p_sch = run_py(
+                    cli, "schedule", "--mode", "project-waves",
+                    "--project", str(proj), "--preset", "full-ops",
+                    "--cadence", cadence, "--client", "antigravity", "--lang", "zh", "--tz", "Asia/Shanghai",
+                )
+                self.assertEqual(p_sch.returncode, 0, p_sch.stdout + p_sch.stderr)
+                self.assertEqual(bootstrap_project.check_dag_schedule_inversions(proj), [], f"cadence={cadence}")
+
+            # Clean audit-track passes on fresh init cards
+            p_aud_ok = run_py(cli, "audit-track", "--project", str(proj), "--role", "all")
+            self.assertEqual(p_aud_ok.returncode, 0, p_aud_ok.stdout + p_aud_ok.stderr)
+
+            # Inject cockpit bloat (>15 KB), MECE overlap, stale role date, and DAG inversion
+            (proj / ".local" / "control-tower.md").write_text("# Bloated\n" + ("x" * 16000), encoding="utf-8")
+            seo_card = proj / ".local" / "roles" / "seo-os.md"
+            seo_card.write_text(
+                "---\nrole: seo\nwave: 3\nupstream_deps: [ads, ops]\n"
+                "owned_domains: [search-seo, main-repo-code]\nowned_assets: [sitemap]\n"
+                "last_reviewed: 2026-01-01\nplan_horizon_days: 14\nnorth_star: \"Organic signups\"\n---\n# SEO\n",
+                encoding="utf-8",
+            )
+            wp = proj / ".local" / "schedules" / "wave-plan.json"
+            wp_data = json.loads(wp.read_text(encoding="utf-8"))
+            wp_data["jobs"].append({
+                "id": "bad-inv", "owner_role": "ops", "wave": 2,
+                "upstream_deps": ["debug"], "tier": "daily_radar",
+                "times": "08:00", "minute_of_day": 480, "enabled": True,
+            })
+            wp.write_text(json.dumps(wp_data, indent=2), encoding="utf-8")
+
+            doc_bad = run_py(cli, "doctor", "--project", str(proj), "--offline")
+            self.assertNotEqual(doc_bad.returncode, 0)
+            self.assertIn("control-tower <= 15 KB", doc_bad.stdout)
+            self.assertIn("archive history", doc_bad.stdout)
+            self.assertIn("main-repo-code", doc_bad.stdout)
+            self.assertIn("plan stale", doc_bad.stdout)
+            self.assertIn("runs before upstream", doc_bad.stdout)
+
+            p_aud_bad = run_py(cli, "audit-track", "--project", str(proj), "--role", "seo", "--emit-ticket")
+            self.assertNotEqual(p_aud_bad.returncode, 0)
+            self.assertIn("DRIFT_WARN", p_aud_bad.stdout)
+            self.assertTrue((proj / ".local" / "bus" / "COURSE-CORRECTION-seo.json").is_file())
+
+    def test_dual_loop_evolution_mining_offensive_signals(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            ao_home = Path(td) / "ao_home"
+            ao_home.mkdir()
+            log_file = Path(td) / "transcript.jsonl"
+            lines = [
+                json.dumps({"role": "user", "content": "This winning channel converted our first paid user, scale up!"}),
+                json.dumps({"role": "user", "content": "Kill this idle patrol with zero conversion immediately."}),
+                json.dumps({"role": "user", "content": "Two chats have duplicate owner overlap and inverted schedule."}),
+            ]
+            log_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            profile = Path(td) / "profile.json"
+            profile.write_text(json.dumps({"extra_log_paths": [str(log_file)], "min_conversations_for_high": 1}), encoding="utf-8")
+            p = run_py(SCRIPTS / "mine_evolution.py", "--profile", str(profile), "--only-extra", "--dry-run", env={"AGENT_OPS_OS_HOME": str(ao_home)})
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("Defensive Candidates", p.stdout)
+            self.assertIn("Offensive & Governance Candidates", p.stdout)
+            self.assertIn("`growth_win`", p.stdout)
+            self.assertIn("`strategy_cull`", p.stdout)
+            self.assertIn("`role_drift`", p.stdout)
 
 
 if __name__ == "__main__":

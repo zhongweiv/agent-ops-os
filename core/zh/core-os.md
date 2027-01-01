@@ -15,6 +15,7 @@
 - 协作对话统一 2 字前缀 `【角色】核心职责`（`【总控】`/`【开发】`/`【排障】`/`【运营】`/`【搜索】`/`【渠道】`/`【广告】`/`【邮箱】`/`【基建】`，独立分支 `【特性·短名】`）。
 - **强制自动直推工单与必回执**：同项目支持 `agentops` / 原生 `agentapi` 时，跨线派单与回执**必须直接执行** [agentops-bus.md](./modules/agentops-bus.md)（`agentops send` / `reply`，支持 `--body-file`、`--summary-file` 与无前置单号 `reply --from <自> --to <收>`，自动直推唤醒对方并同步 `.local/control-tower.md`）；**严禁向用户输出代码块手动复制转发**，仅直推失败、跨端或外发时才按 [copyable-prompts-codeblock.md](./modules/copyable-prompts-codeblock.md) 兜底。未回执不算闭环。
 - **总控唯一建线（全品类通用）**：新项目先立并置顶 `【总控】`，其余分线一律由总控查重创建（仅双主线置顶）并建册；新/老项目统一走 [agentops-init.md](./modules/agentops-init.md)（`minimal`/`engineering`/`full-ops` 三档预设 + `doctor` 体检）。**不打架边界**：拍板推翻重来时彻底删旧死码（Git 留史）；对话与生产数据一律可逆归档/备份禁误删。见 [01-multi-track-org-and-control-tower.md](./playbook/references/01-multi-track-org-and-control-tower.md)。
+- **一责一主（MECE）、四波次依赖与总控单线把关**：每个业务域、渠道、账号与北极星指标严格只有 **1 条唯一主责分线**（严禁多对话共管）；误建或错派对话必经 `agentops send` 立即转交主责并可逆归档重复对话。定时节拍严守上游先行（**Wave 1 一手信号 -> Wave 2 用户真相 -> Wave 3 增长与工程 -> Wave 4 总控统筹**），杜绝下游空转。`【总控】` 将 `.local/control-tower.md` 控在 `<= 15 KB` 驾驶舱，并定期执行单线深度复盘与纠偏（`agentops audit-track`）。详见 [role-mastery.md](./modules/role-mastery.md)。
 
 ## 3. 12 关交付与双盲互审主轴
 - **接单必先独立审核，严禁盲目照单施工**：无论大小改动，开发线接任何跨线单前均先 `git fetch` 并实查最新源码、调用方与线上配置抓暗坑。审后零隐患的低风险小改直接施工；**中高风险**（架构/DDL/支付计费/鉴权/API 契约/大改版）或**审出暗坑/冲突/需改方案**须停手回执定案，严走 **A 发起 -> B 核现况评审 -> A/总控放行 -> B 施工测试 -> A/总控独立复审 diff/测试/截图 -> 放行上线**。
@@ -26,6 +27,7 @@
 | --- | --- |
 | 新项目初始化、老项目重构、三档预设、`doctor` 体检 | [agentops-init.md](./modules/agentops-init.md) |
 | 零复制工单总线、自动传话与未闭环工单核查 | [agentops-bus.md](./modules/agentops-bus.md) |
+| 一线专家自驱引擎、MECE 唯一主责、滚动计划、四波次编排与总控单线复盘 | [role-mastery.md](./modules/role-mastery.md) |
 | 多线编排、12 关、反回归、UI、增长、规则治理、冷启动 | [playbook/SKILL.md](./playbook/SKILL.md) |
 | 改代码/配置/DDL/脚本/界面前 | [pre-change-deep-audit.md](./modules/pre-change-deep-audit.md) |
 | 生产部署、重启、切流、静态同步、回滚备份 | [zero-downtime-deploy.md](./modules/zero-downtime-deploy.md) |
@@ -38,6 +40,6 @@
 | 交付文件定位与手动上传交棒 | [deliverable-folder-open.md](./modules/deliverable-folder-open.md)、[manual-upload-shortcut.md](./modules/manual-upload-shortcut.md) |
 
 ## 5. 主动自进化与防重复建规
-- 遇纠偏、新规、新故障根因或复现 >=2 次时，先查重再归档至 [evolution-log.md](./playbook/references/evolution-log.md)；复现 >=2 次或明确拍板立即升格合并标 `PROMOTED`。个人偏好与私有经验独立沉淀至 `~/.agent-ops-os/local-rules/personal-rules.md` 与 `evolution-local.md`（升级永不覆盖）。
+- **双环自主进化**：同时运行**防御环**（纠偏/故障 -> 工程规则与单测）和**进攻环**（验证跑通的高 ROI 打法与零产出淘汰 -> 活的角色方法论）。遇纠偏、新规、新故障根因或复现 >=2 次时，先查重再归档至 [evolution-log.md](./playbook/references/evolution-log.md)；复现 >=2 次或明确拍板立即升格合并标 `PROMOTED`。个人偏好与私有经验独立沉淀至 `~/.agent-ops-os/local-rules/personal-rules.md` 与 `evolution-local.md`（升级永不覆盖）。
 - 按 [07-rule-taxonomy-and-evolution.md](./playbook/references/07-rule-taxonomy-and-evolution.md) 落实**四区物理隔离防打架**：`Zone 4 (.local/) > Zone 3 (.agentops/rules/ & AGENTS.md) > Zone 2 (~/.agent-ops-os/local-rules/) > Zone 1 (全局 OS)`；安全底线不可在任何分区降级，严禁把全局总纲正文整段复制进项目 `AGENTS.md`。
 - **MD 互联可点击**：新建或编辑规则、手册、方案或总结 `.md` 时，引用同包或本机既有 `.md` 一律写成可点击链接（跨项目占位模板除外）。

@@ -3,6 +3,16 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0] - 2027-01-01
+
+### Added
+- **Portable Tier-1 Role Mastery (`role-mastery` module + playbook `08`)**: Added bilingual `core/{en,zh}/modules/role-mastery.md` and `core/{en,zh}/playbook/references/08-role-mastery-and-growth-flywheel.md` defining a two-layer anti-copy-paste architecture (portable 7-stage expert cognitive loop + per-project `.local/roles/<role>-os.md`), Evidence Cards, 60/20/20 portfolio execution, 6-dimension failure autopsy, and domain-agnostic mastery rubrics for all 9 roles (including data-first SEO and 4-stage GEO verification).
+- **MECE Single-Owner Law & automatic overlap checks**: `agentops init`, `refactor`, and `spawn` now emit per-role `.local/roles/<role>-os.md` operating cards with explicit `owned_domains`, `owned_assets`, `last_reviewed`, and Kill-List sections. `agentops doctor` now enforces `control-tower.md <= 15 KB`, zero MECE domain/asset overlap across role cards, `<= 14d` rolling-plan freshness, and zero DAG schedule inversions.
+- **Coordinator single-track deep audit (`agentops audit-track`)**: Added 6-dimension per-track audit command checking role-card completeness, freshness, MECE exclusivity, handoff/relay hygiene, signal presence, and DAG alignment, with optional `--emit-ticket` issuing `COURSE_CORRECTION` tickets into `.local/bus/`.
+- **4-Wave DAG operating cadence generator (`agentops schedule --mode project-waves`)**: Generates strictly ordered Wave 1 (Raw Signals) -> Wave 2 (Customer Truth) -> Wave 3 (Growth & Build) -> Wave 4 (Coordinator Review) schedules with `balanced` (default) and `daily` presets plus `.local/schedules/wave-plan.json` for automated inversion checks.
+- **Dual-loop evolution mining (`scripts/mine_evolution.py`)**: Extended offline mining with offensive and governance categories (`growth_win`, `strategy_cull`, `role_drift`) alongside defensive safety patterns, split cleanly inside generated reports.
+- **Bilingual v2.0 documentation**: Added `docs/guide/role-mastery.md` and `docs/zh/guide/role-mastery.md`, updated CLI reference, navigation, and contract/unit test coverage.
+
 ## [1.3.7] - 2027-01-01
 
 ### Added

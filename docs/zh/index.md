@@ -49,7 +49,7 @@ AgentOps OS 把一份干净的双语单源（常驻核心 `< 12 KB`）编译适�
 ## 下一步阅读
 
 - 先看 [快速上手](./guide/quickstart.md)，30 秒装好统一命令 `agentops`。
-- 阅读 [多线协作与工单总线](./guide/multi-track.md)，彻底告别手动复制长提示词。
+- 阅读 [多线协作与工单总线](./guide/multi-track.md) 与 [专家自驱与四波次编排](./guide/role-mastery.md)。
 - 查阅 [CLI 命令参考](./reference/cli.md) 了解全部参数与用法。
 - 切换英文：[English Documentation](../index.md)。
 

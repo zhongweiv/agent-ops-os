@@ -9,7 +9,8 @@
 | `agentops init` | 初始化新项目（先立总控再建开发） | `--project .`、`--lang en\|zh`、`--preset auto\|minimal\|engineering\|full-ops`、`--with-design`、`--offline`、`--force-live`、`--apply` |
 | `agentops refactor` | 老项目无损体检与重构（默认只读预览，零删除） | `--project .`、`--lang en\|zh`、`--archive-unmatched`、`--plan-json <file>`、`--offline`、`--force-live`、`--apply` |
 | `agentops spawn` | 总控唯一调用：查重并增开一条分线 | `--role <role>`、`--feature-name <slug>`、`--model pro\|flash`、`--offline`、`--force-live`、`--apply` |
-| `agentops doctor` | 1 秒体检：四区隔离、体积、冲突、工单闭环 | `--project .`、`--type auto\|web\|mobile\|desktop\|game\|backend\|cli`、`--offline`、`--force-live` |
+| `agentops doctor` | 1 秒体检：四区隔离、体积、驾驶舱 `<=15 KB`、MECE、四波次 DAG、冲突与工单闭环 | `--project .`、`--type auto\|web\|mobile\|desktop\|game\|backend\|cli`、`--offline`、`--force-live` |
+| `agentops audit-track` | 总控 6 维单线深度复盘与纠偏熔断 | `--project .`、`--role <role\|all>`、`--stale-days 14`、`--emit-ticket` |
 
 ## 零复制工单总线
 
@@ -28,7 +29,7 @@
 | 命令 | 作用 | 常用参数 |
 | --- | --- | --- |
 | `agentops evolve` | 流式扫描本机日志并生成脱敏候选周报 | `--init-profile`、`--profile <path>`、`--dry-run`、`--only-extra`、`--since-days 7`、`--max-mb-per-file 32` |
-| `agentops schedule` | 生成本机私有每周（默认）或每日定时任务 | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`、`--lang en\|zh`、`--tz Asia/Shanghai`、`--day sun\|daily`、`--hour 22`、`--apply`、`--fresh-conversation` |
+| `agentops schedule` | 生成个人自主进化任务或四波次 DAG 错峰运行计划 | `--mode evolution\|project-waves`、`--project .`、`--preset auto\|minimal\|engineering\|full-ops`、`--cadence balanced\|daily`、`--client antigravity\|windows-task\|macos-launchd\|linux-cron`、`--lang en\|zh`、`--tz Asia/Shanghai`、`--day sun\|daily`、`--hour 22`、`--apply`、`--fresh-conversation` |
 | `agentops verify` | 校验已安装客户端布局、相对链接、Frontmatter 与预算 | `--tool <client\|all>`、`--scope global\|project`、`--home-dir <dir>`、`--project .`、`--json` |
 | `agentops update` | 拉取上游最新基线并无损刷新适配 | `--tool <client\|all>`、`--lang en\|zh`、`--scope global\|project`、`--skip-pull` |
 | `agentops uninstall` | 仅移除托管块与白名单技能 | `--tool <client\|all>`、`--scope global\|project`、`--purge` |

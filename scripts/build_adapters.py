@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "1.3.7"
+VERSION = "2.0.0"
 
 BUNDLED_SKILL_SCRIPTS = {
     "agentops-init": ["bootstrap_project.py"],
@@ -86,6 +86,12 @@ def rewrite_playbook_ref_links(text: str, core_rel_from_ref: str) -> str:
 
 
 def rewrite_module_links(text: str) -> str:
+    text = re.sub(
+        r"\(\.\./playbook/references/([^)]+)\)",
+        r"(../project-ops-playbook/references/\1)",
+        text,
+    )
+    text = text.replace("(../playbook/SKILL.md)", "(../project-ops-playbook/SKILL.md)")
     text = re.sub(
         r"\[[^\]\n]+?\.md\]\(\./([^)/]+)\.md\)",
         r"[\1](../\1/SKILL.md)",
@@ -208,7 +214,16 @@ def build_cursor(core_dir: Path, out_dir: Path) -> None:
     for mod in sorted((core_dir / "modules").glob("*.md")):
         meta, body = parse_frontmatter(read_text(mod))
         desc = meta.get("description", f"AgentOps OS module: {mod.stem}")
-        body_rw = re.sub(r"\(\./([^)/]+)\.md\)", r"(../../.agents/skills/\1/SKILL.md)", body.lstrip())
+        body_rw = re.sub(
+            r"\(\.\./playbook/references/([^)]+)\)",
+            r"(../../.agents/skills/project-ops-playbook/references/\1)",
+            body.lstrip(),
+        )
+        body_rw = body_rw.replace(
+            "(../playbook/SKILL.md)",
+            "(../../.agents/skills/project-ops-playbook/SKILL.md)",
+        )
+        body_rw = re.sub(r"\(\./([^)/]+)\.md\)", r"(../../.agents/skills/\1/SKILL.md)", body_rw)
         mdc = f"---\ndescription: {desc}\nalwaysApply: false\n---\n\n{body_rw}"
         write_text(rules_dir / f"agentops-{mod.stem}.mdc", mdc)
 

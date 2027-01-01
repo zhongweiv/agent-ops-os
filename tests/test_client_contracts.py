@@ -210,9 +210,11 @@ class TestClientContracts(unittest.TestCase):
                     raw = doc.read_text(encoding="utf-8")
                     self.assertIn("[agentops-init](", raw, f"{lang}:{doc.name}")
                     self.assertIn("[agentops-bus](", raw, f"{lang}:{doc.name}")
+                    self.assertIn("[role-mastery](", raw, f"{lang}:{doc.name}")
                     self.assertIn("[project-ops-playbook](", raw, f"{lang}:{doc.name}")
                     self.assertNotIn("[agentops-init.md]", raw, f"{lang}:{doc.name}")
                     self.assertNotIn("[agentops-bus.md]", raw, f"{lang}:{doc.name}")
+                    self.assertNotIn("[role-mastery.md]", raw, f"{lang}:{doc.name}")
                     self.assertNotIn("[playbook/SKILL.md]", raw, f"{lang}:{doc.name}")
 
 

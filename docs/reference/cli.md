@@ -9,7 +9,8 @@
 | `agentops init` | Initialize a new project (`Coordinator` first, `Dev` second) | `--project .`, `--lang en\|zh`, `--preset auto\|minimal\|engineering\|full-ops`, `--with-design`, `--offline`, `--force-live`, `--apply` |
 | `agentops refactor` | Audit legacy repos & chats safely (preview by default, zero deletes) | `--project .`, `--lang en\|zh`, `--archive-unmatched`, `--plan-json <file>`, `--offline`, `--force-live`, `--apply` |
 | `agentops spawn` | Coordinator-only: deduplicate and add one track | `--role <role>`, `--feature-name <slug>`, `--model pro\|flash`, `--offline`, `--force-live`, `--apply` |
-| `agentops doctor` | 1-second health, budget, conflict & ticket audit | `--project .`, `--type auto\|web\|mobile\|desktop\|game\|backend\|cli`, `--offline`, `--force-live` |
+| `agentops doctor` | 1-second health, budget, conflict, cockpit (`<=15 KB`), MECE, DAG & ticket audit | `--project .`, `--type auto\|web\|mobile\|desktop\|game\|backend\|cli`, `--offline`, `--force-live` |
+| `agentops audit-track` | Coordinator 6-dimension single-track audit & drift circuit-breaker | `--project .`, `--role <role\|all>`, `--stale-days 14`, `--emit-ticket` |
 
 ## Zero-Copy Ticket Bus
 
@@ -28,7 +29,7 @@
 | Command | Description | Key Flags |
 | --- | --- | --- |
 | `agentops evolve` | Stream local logs and emit redacted weekly candidates | `--init-profile`, `--profile <path>`, `--dry-run`, `--only-extra`, `--since-days 7`, `--max-mb-per-file 32` |
-| `agentops schedule` | Generate local-only weekly (default) or daily schedule | `--client antigravity\|windows-task\|macos-launchd\|linux-cron`, `--lang en\|zh`, `--tz UTC`, `--day sun\|daily`, `--hour 22`, `--apply`, `--fresh-conversation` |
+| `agentops schedule` | Generate local-only evolution schedule or 4-wave project DAG cadence | `--mode evolution\|project-waves`, `--project .`, `--preset auto\|minimal\|engineering\|full-ops`, `--cadence balanced\|daily`, `--client antigravity\|windows-task\|macos-launchd\|linux-cron`, `--lang en\|zh`, `--tz UTC`, `--day sun\|daily`, `--hour 22`, `--apply`, `--fresh-conversation` |
 | `agentops verify` | Verify installed client layouts, links, frontmatter, and budgets | `--tool <client\|all>`, `--scope global\|project`, `--home-dir <dir>`, `--project .`, `--json` |
 | `agentops update` | Pull upstream OS and refresh client adapters losslessly | `--tool <client\|all>`, `--lang en\|zh`, `--scope global\|project`, `--skip-pull` |
 | `agentops uninstall` | Strip only managed blocks and allowlisted skills | `--tool <client\|all>`, `--scope global\|project`, `--purge` |

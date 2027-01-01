@@ -32,7 +32,12 @@ BUILTIN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("ux_visual", re.compile(r"(抖动|溢出|错位|留白|宽屏|手机|太累|没倒计时|layout shift|overflow|misaligned|mobile)", re.I)),
     ("quality_risk", re.compile(r"(报错|泄漏|泄露|回滚|停机|重复|封号|拒审|403|502|leak|downtime|duplicate|blocked|rejected)", re.I)),
     ("personal_habit", re.compile(r"(我习惯|我喜欢|以后回复|简洁一点|别废话|不要太长|直接给|prefer|always use|stick to|my style|keep answers|too verbose|too terse)", re.I)),
+    ("growth_win", re.compile(r"(有效|破零|首充|翻倍|转化高|跑通|放量|converted|first paid|high roi|winning channel|scale up|traction)", re.I)),
+    ("strategy_cull", re.compile(r"(停发|停投|淘汰|砍掉|没效果|零转化|零产出|空转|不合适|kill|stop posting|pause campaign|zero conversion|idle patrol|deprecated)", re.I)),
+    ("role_drift", re.compile(r"(被动|不主动|没承担|职责|重管|两个对话|管同一|倒挂|生搬硬套|passive|overlap|duplicate owner|inverted schedule|wrong track|copy[- ]paste tactic)", re.I)),
 ]
+
+OFFENSIVE_CATEGORIES = {"growth_win", "strategy_cull", "role_drift"}
 
 BUILTIN_LAYER_HINTS: dict[str, str] = {
     "rule_mandate": "Layer A / C or Personal Overlay",
@@ -42,6 +47,9 @@ BUILTIN_LAYER_HINTS: dict[str, str] = {
     "ux_visual": "Playbook 04",
     "quality_risk": "Playbook 03 / 05",
     "personal_habit": "Personal Overlay (~/.agent-ops-os/local-rules/personal-rules.md)",
+    "growth_win": "Offensive Loop / Playbook 08 & .local/roles/<role>-os.md",
+    "strategy_cull": "Offensive Loop / Kill-List in .local/roles/<role>-os.md",
+    "role_drift": "Governance / role-mastery & agentops audit-track",
 }
 
 BUILTIN_REDACT_RULES: list[tuple[re.Pattern[str], str]] = [
@@ -354,13 +362,38 @@ def main() -> int:
     if not cat_convs:
         lines.append("| (none) | 0 | LOW | No new candidates |")
     else:
+        defensive_rows: list[str] = []
+        offensive_rows: list[str] = []
         for cat, convs in sorted(cat_convs.items(), key=lambda kv: -len(kv[1])):
             count = len(convs)
             is_high = count >= min_convs
             if is_high:
                 high_cats.append((cat, count))
             prio = "HIGH" if is_high else "CANDIDATE"
-            lines.append(f"| `{cat}` | {count} | **{prio}** | {layer_hints.get(cat, 'Personal Overlay')} |")
+            row = f"| `{cat}` | {count} | **{prio}** | {layer_hints.get(cat, 'Personal Overlay')} |"
+            lines.append(row)
+            if cat in OFFENSIVE_CATEGORIES:
+                offensive_rows.append(row)
+            else:
+                defensive_rows.append(row)
+        lines.append("")
+        lines.append("## Defensive Candidates (Safety & Reliability)")
+        lines.append("")
+        if defensive_rows:
+            lines.append("| Signal Category | Distinct Conversations | Priority | Suggested Layer |")
+            lines.append("| --- | --- | --- | --- |")
+            lines.extend(defensive_rows)
+        else:
+            lines.append("- None in this window.")
+        lines.append("")
+        lines.append("## Offensive & Governance Candidates (Growth Wins, Culls & Role Drift)")
+        lines.append("")
+        if offensive_rows:
+            lines.append("| Signal Category | Distinct Conversations | Priority | Suggested Layer |")
+            lines.append("| --- | --- | --- | --- |")
+            lines.extend(offensive_rows)
+        else:
+            lines.append("- None in this window.")
         lines.append("")
         lines.append("## Redacted Signal Samples")
         for cat, samples in sorted(cat_samples.items()):

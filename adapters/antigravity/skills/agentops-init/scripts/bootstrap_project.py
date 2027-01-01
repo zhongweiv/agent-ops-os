@@ -446,56 +446,148 @@ def role_title(role: str, lang: str, slug: str = "") -> str:
     return tpl.format(slug=clean_slug)
 
 
+CONTROL_TOWER_BUDGET_BYTES = 15_360
+ROLE_PLAN_MAX_AGE_DAYS = 14
+
+ROLE_GOVERNANCE: dict[str, dict] = {
+    "coordinator": {
+        "wave": 4,
+        "upstream_deps": ["debug", "infra", "mail", "ads", "ops", "seo", "dist", "dev"],
+        "domains": ["executive-cockpit", "track-governance", "mece-arbitration", "cross-track-review"],
+        "assets": [".local/control-tower.md", ".local/roles/"],
+        "north_star_en": "Net outcome growth, zero multi-track drift, crisp owner decision briefs",
+        "north_star_zh": "全局净增长、零多线跑偏失控、每周 1 页高密度决策单",
+    },
+    "dev": {
+        "wave": 3,
+        "upstream_deps": ["debug", "ops"],
+        "domains": ["main-repo-code", "production-releases", "architecture-roadmap"],
+        "assets": ["main-branch", "ci-cd"],
+        "north_star_en": "Zero-regression zero-downtime delivery and measurable conversion/perf lift",
+        "north_star_zh": "零回归零停机交付，关键链路性能与转化体验持续提升",
+    },
+    "debug": {
+        "wave": 1,
+        "upstream_deps": [],
+        "domains": ["reliability-triage", "error-radar", "incident-forensics"],
+        "assets": ["runtime-logs", "error-telemetry"],
+        "north_star_en": "Zero issues discovered by users/owner before internal detection",
+        "north_star_zh": "用户与老板先于内部发现的故障数归 0，同类报错复发率持续下降",
+    },
+    "ops": {
+        "wave": 2,
+        "upstream_deps": ["debug", "mail", "ads"],
+        "domains": ["customer-activation", "retention-community", "support-kb-announcements"],
+        "assets": ["support-kb", "announcements", "community-channels"],
+        "north_star_en": "Activation rate, first-paid rate, and repeat/retention rate",
+        "north_star_zh": "激活率、激活首充率与低余额/沉默老客复购率",
+    },
+    "seo": {
+        "wave": 3,
+        "upstream_deps": ["ads", "ops", "debug"],
+        "domains": ["search-seo", "generative-geo", "owned-content-authority"],
+        "assets": ["sitemap", "webmaster-consoles", "geo-benchmark-suite"],
+        "north_star_en": "Organic and AI-referred qualified signups/revenue (not raw post counts)",
+        "north_star_zh": "自然搜索与 AI 推荐带来的真实注册/激活/付费（非发稿或推送数量）",
+    },
+    "dist": {
+        "wave": 3,
+        "upstream_deps": ["mail", "debug"],
+        "domains": ["external-distribution", "ecosystem-integrations", "social-amplification"],
+        "assets": ["directory-pool", "oss-ecosystem-prs", "official-social-account"],
+        "north_star_en": "Non-paid qualified activations/customers from external ecosystems",
+        "north_star_zh": "非付费外部生态产出的真实激活与首充客户（非提交总数）",
+    },
+    "ads": {
+        "wave": 1,
+        "upstream_deps": [],
+        "domains": ["paid-acquisition", "search-term-mining", "paid-unit-economics"],
+        "assets": ["ad-accounts", "conversion-exports"],
+        "north_star_en": "Positive-ROI CAC and payback with zero idle spend/patrols",
+        "north_star_zh": "正 ROI 获客成本与回本周期（严禁只盯 0 拒审或空转暂停户）",
+    },
+    "mail": {
+        "wave": 1,
+        "upstream_deps": [],
+        "domains": ["inbox-triage", "partner-crm", "deliverability-health"],
+        "assets": ["primary-inbox", "lead-crm-ledger"],
+        "north_star_en": "High-value lead/partner closure rate and zero missed alerts",
+        "north_star_zh": "高价值商务/大客户/供应商线索闭环率，关键告警零漏报",
+    },
+    "infra": {
+        "wave": 1,
+        "upstream_deps": [],
+        "domains": ["cloud-finops", "vendor-supply-chain", "dns-storage-quotas"],
+        "assets": ["cloud-accounts", "vendor-contracts"],
+        "north_star_en": "Predictable unit cost, vendor redundancy, >=14d price-change warnings",
+        "north_star_zh": "成本与毛利可控、多通道高可用、上游涨价至少提前 14 天预警",
+    },
+    "feature": {
+        "wave": 3,
+        "upstream_deps": ["dev"],
+        "domains": ["isolated-feature-branch"],
+        "assets": ["feature-worktree"],
+        "north_star_en": "Clean isolated delivery with zero shared-component regressions",
+        "north_star_zh": "独立分支高质交付，合入前零共享组件回归",
+    },
+}
+
+
 def build_starter_prompt(role: str, lang: str, info: dict, preset: str, slug: str = "") -> str:
     spec = ROLES[role]
+    gov = ROLE_GOVERNANCE[role]
     title = role_title(role, lang, slug)
     stack_str = ", ".join(info["stack"])
     check_en, check_zh = APP_TYPE_CHECKLIST[info["app_type"]]
+    deps = ", ".join(gov["upstream_deps"]) or "(external live truth)"
+    domains = ", ".join(gov["domains"])
     if lang == "zh":
         return "\n".join(
             [
-                f"1. 规范角色名与核心 KPI：{title}；终局目标：{spec['zh_kpi']}。",
-                f"2. 权限与禁碰红线：{spec['zh_scope']}；严禁：{spec['zh_redline']}。",
-                f"3. 必读事实源：先读取项目 `{info['name']}`（类型：`{info['app_type']}`，预设：`{preset}`）根目录 `AGENTS.md`（如有 `DESIGN.md` 一并读取）与 `.local/control-tower.md`。",
-                f"4. 首期基线与验收重点：分支 `{info['branch']}` @ `{info['head_sha']}`，技术栈：{stack_str}；本类型必查：{check_zh}。",
-                "5. 工单闭环规范：优先用 `ticket_bus.py` 走 `.local/bus/REQ-XX.json`（Antigravity 下自动直推，无需手动长粘贴）；接单必先独立审核；办完或遇阻必发回执。",
-                "6. 开场动作：先读取上述文件核查真态，用三段简明汇报（做了什么 / 接下来该做什么 / 需要你配合做什么）确认接管范围；本轮不擅自改代码或外发。",
+                f"1. 规范角色名与唯一北极星：{title}；北极星：{gov['north_star_zh']}（严禁拿动作数量冒充结果）。",
+                f"2. MECE 唯一主责域（绝不共管）：{domains}；权限：{spec['zh_scope']}；严禁：{spec['zh_redline']}。收到越界任务必经 `agentops send` 转交唯一主责分线，严禁顺手另起一套进度。",
+                f"3. 必读事实源：先读项目 `{info['name']}`（类型：`{info['app_type']}`，预设：`{preset}`）下的 `AGENTS.md`、`DESIGN.md`（如有）、`.local/control-tower.md` 与 `.local/roles/{role}-os.md`（按 7 步一线专家闭环运作，先写明确不做清单，严禁生搬硬套）。",
+                f"4. 四波次协作（Wave {gov['wave']}）：上游依赖 `{deps}`；开始前先查 `.local/signals/` 最新水位，完成时更新本线 `.local/signals/{role}.json` 与 14 天滚动计划。",
+                f"5. 基线与验收：分支 `{info['branch']}` @ `{info['head_sha']}`，技术栈：{stack_str}；本类型必查：{check_zh}。",
+                "6. 开场动作：先读上述文件核查真态，用三段简明汇报确认主责边界、明确不做清单、主动发现的首个机会/盲区与下一步滚动动作；本轮不擅自改代码或外发。",
             ]
         )
     return "\n".join(
         [
-            f"1. Role & KPI: {title}; north-star outcome: {spec['en_kpi']}.",
-            f"2. Scope & red lines: {spec['en_scope']}; never: {spec['en_redline']}.",
-            f"3. Source of truth: Read `AGENTS.md` (plus `DESIGN.md` if present) and `.local/control-tower.md` in `{info['name']}` (type: `{info['app_type']}`, preset: `{preset}`).",
-            f"4. Baseline & quality bar: branch `{info['branch']}` @ `{info['head_sha']}`, stack: {stack_str}; focus: {check_en}.",
-            "5. Ticket & receipt loop: Prefer `ticket_bus.py` (`.local/bus/REQ-XX.json` with auto-push when `agentapi` is available); audit live code before editing; emit return receipt on completion or blocker.",
-            "6. Opening step: Read the files above, verify live state, and reply with a 3-part summary (What was done / What comes next / What needs your input) confirming scope; do not edit code or send external actions yet.",
+            f"1. Role & North Star: {title}; north star: {gov['north_star_en']} (never count raw activity as done).",
+            f"2. MECE sole ownership (zero co-management): {domains}; scope: {spec['en_scope']}; never: {spec['en_redline']}. Hand off any out-of-scope task immediately via `agentops send` instead of running parallel state.",
+            f"3. Source of truth: Read `AGENTS.md`, `DESIGN.md` (if present), `.local/control-tower.md`, and `.local/roles/{role}-os.md` in `{info['name']}` (type: `{info['app_type']}`, preset: `{preset}`). Operate via the 7-stage expert loop with an explicit Kill-List — never copy tactics blindly from other projects.",
+            f"4. 4-wave DAG (Wave {gov['wave']}): upstream inputs `{deps}`. Check `.local/signals/` first and publish `.local/signals/{role}.json` + refresh your 14-day rolling plan on completion.",
+            f"5. Baseline & quality bar: branch `{info['branch']}` @ `{info['head_sha']}`, stack: {stack_str}; focus: {check_en}.",
+            "6. Opening step: Verify live state and reply in 3 concise parts confirming owned scope, explicit Kill-List, first newly spotted opportunity/gap, and next rolling step; do not edit code or send external actions yet.",
         ]
     )
 
 
 def build_calibration_prompt(role: str, conv_title: str, lang: str, info: dict, preset: str) -> str:
     spec = ROLES[role]
+    gov = ROLE_GOVERNANCE[role]
     target_title = role_title(role, lang)
+    domains = ", ".join(gov["domains"])
     if lang == "zh":
         return "\n".join(
             [
-                f"【角色校准｜重构接管】请将本对话（原名：{conv_title}）正式切换为 `{target_title}`（项目类型：`{info['app_type']}`，预设：`{preset}`）。",
-                f"1. 新职责与终局 KPI：{spec['zh_duty']}；目标：{spec['zh_kpi']}。",
-                f"2. 权限与禁碰红线：{spec['zh_scope']}；严禁：{spec['zh_redline']}。",
-                f"3. 立即核实真态：重读项目 `{info['name']}` 下的 `AGENTS.md` 与 `.local/control-tower.md`（当前基线 `{info['branch']}` @ `{info['head_sha']}`）。",
-                "4. 历史衔接：保留本对话既有上下文，但仅在以上新边界内继续工作；如有未结事项，先查最新代码/看板/.local/bus/ 确认是否已由其他分线落地。",
-                "5. 回复要求：用三段简明汇报确认新角色接管、列出仍待办的真实事项，以及是否需要交接回执。",
+                f"【角色校准｜v2.0 升级接管】请将本对话（原名：{conv_title}）升级为 `{target_title}`（项目类型：`{info['app_type']}`，预设：`{preset}`，Wave {gov['wave']}）。",
+                f"1. 唯一北极星与职责：{gov['north_star_zh']}；职责：{spec['zh_duty']}。",
+                f"2. MECE 唯一主责域：{domains}；红线：{spec['zh_redline']}；越界任务立即经 `agentops send` 转交唯一主责。",
+                f"3. 立即核实真态：重读 `AGENTS.md`、`.local/control-tower.md`（<= 15 KB）与 `.local/roles/{role}-os.md`（基线 `{info['branch']}` @ `{info['head_sha']}`），补齐 7 步专家闭环、外部标杆调研与明确不做清单。",
+                "4. 反空转与滚动计划：列出当前在途 60/20/20 组合、最近 14 天淘汰了什么低效动作，以及主动发现的下 1 个高杠杆突破口。",
+                "5. 回复要求：用三段简明汇报确认接管并核实全部未闭环工单。",
             ]
         )
     return "\n".join(
         [
-            f"[Role Calibration | Legacy Refactor] Transition this conversation (previously: {conv_title}) into `{target_title}` (type: `{info['app_type']}`, preset: `{preset}`).",
-            f"1. New duty & KPI: {spec['en_duty']}; target: {spec['en_kpi']}.",
-            f"2. Scope & red lines: {spec['en_scope']}; never: {spec['en_redline']}.",
-            f"3. Re-verify live truth: Re-read `AGENTS.md` and `.local/control-tower.md` in `{info['name']}` (baseline `{info['branch']}` @ `{info['head_sha']}`).",
-            "4. Continuity: Preserve prior context but stay strictly inside your new scope; check git and `.local/bus/` for already-completed items.",
-            "5. Reply: Respond with a 3-part summary confirming takeover, listing verified open items, and noting any required return receipts.",
+            f"[Role Calibration | v2.0 Upgrade] Upgrade this conversation (previously: {conv_title}) into `{target_title}` (type: `{info['app_type']}`, preset: `{preset}`, Wave {gov['wave']}).",
+            f"1. North Star & duty: {gov['north_star_en']}; duty: {spec['en_duty']}.",
+            f"2. MECE sole ownership: {domains}; red line: {spec['en_redline']}; hand off out-of-scope tasks via `agentops send`.",
+            f"3. Re-verify live truth: Re-read `AGENTS.md`, `.local/control-tower.md` (<= 15 KB), and `.local/roles/{role}-os.md` (baseline `{info['branch']}` @ `{info['head_sha']}`). Apply the 7-stage loop, external benchmarking, and explicit Kill-List.",
+            "4. Rolling plan & culls: Summarize your active 60/20/20 mix, zero-ROI habits killed recently, and top newly spotted leverage opportunity.",
+            "5. Reply: Respond with a 3-part summary confirming takeover and verified open tickets.",
         ]
     )
 
@@ -750,6 +842,237 @@ def ensure_evolution_local(project_dir: Path, dry_run: bool) -> str:
     return "created"
 
 
+def ensure_role_os_card(
+    project_dir: Path,
+    role: str,
+    info: dict,
+    lang: str,
+    preset: str,
+    dry_run: bool,
+) -> str:
+    if role not in ROLE_GOVERNANCE:
+        return "skipped"
+    target = project_dir / ".local" / "roles" / f"{role}-os.md"
+    if target.exists():
+        return "kept"
+    gov = ROLE_GOVERNANCE[role]
+    today = datetime.date.today().isoformat()
+    deps_yaml = "[" + ", ".join(gov["upstream_deps"]) + "]"
+    domains_yaml = "[" + ", ".join(gov["domains"]) + "]"
+    assets_yaml = "[" + ", ".join(gov["assets"]) + "]"
+    ns = gov["north_star_zh"] if lang == "zh" else gov["north_star_en"]
+    title = role_title(role, lang) if role != "feature" else role_title(role, lang, "branch")
+
+    if lang == "zh":
+        content = f"""---
+role: {role}
+wave: {gov['wave']}
+upstream_deps: {deps_yaml}
+owned_domains: {domains_yaml}
+owned_assets: {assets_yaml}
+last_reviewed: {today}
+plan_horizon_days: 14
+north_star: "{ns}"
+---
+
+# {title} · 项目动态作战卡
+
+> 项目：`{info['name']}` ｜ 类型：`{info['app_type']}` ｜ 预设：`{preset}` ｜ 技术栈：{', '.join(info['stack'])}
+> 方法论来源：全局 `role-mastery` 7 步专家闭环（严禁照搬其他项目战术）。
+
+## 1. 项目基因适配与明确不做清单（Kill-List）
+- 目标买家与决策链：<按本项目实态填写>
+- 当前唯一主瓶颈：<按本项目最新真数据填写>
+- **明确不适用于本项目的打法（防生搬硬套）**：<列出至少 2 项本项目绝不照抄的渠道/战术>
+
+## 2. 北极星与反虚荣约束
+- 北极星：{ns}
+- 反虚荣指标：严禁用提交数、发稿篇数、巡检次数或「0 报错」冒充业务成果。
+
+## 3. MECE 唯一主责资产（严禁跨线共管）
+- 主责域：{', '.join(gov['domains'])}
+- 主责资产：{', '.join(gov['assets'])}
+- 越界拦截：收到非本域请求立即 `agentops send` 转交唯一主责分线。
+
+## 4. 外部一线标杆与平台变化笔记
+- 最近调研日期：{today}
+- 待补对标：联网核查当前行业前 10 标杆与平台算法/规则最新变动。
+
+## 5. 14 天滚动计划与证据卡（60 / 20 / 20）
+| 轨 | 事项 | 数据源（证据） | 量化目标 | 验收窗 | 放大 / 淘汰阈值 |
+| --- | --- | --- | --- | --- | --- |
+| 60% 复利 | <主航道动作> | <实测数据> | <北极星变化> | `D+7/D+14` | <阈值> |
+| 20% 热点 | <窗口快捕> | <新发布/热议> | <捕获指标> | `D+3` | <阈值> |
+| 20% 拓展 | <ICE 实验> | <缺口分析> | <验证信号> | `D+14` | <阈值> |
+
+## 6. 已淘汰打法与停用空转记录（Kill Log）
+| 日期 | 淘汰项 | 原因与数据 | 替代去向 |
+| --- | --- | --- | --- |
+| `{today}` | (初始化暂无) | - | - |
+
+## 7. 总控最近一次 6 维深审记录
+- 状态：初始化待首轮深审（`agentops audit-track --project . --role {role}`）。
+"""
+    else:
+        content = f"""---
+role: {role}
+wave: {gov['wave']}
+upstream_deps: {deps_yaml}
+owned_domains: {domains_yaml}
+owned_assets: {assets_yaml}
+last_reviewed: {today}
+plan_horizon_days: 14
+north_star: "{ns}"
+---
+
+# {title} - Project Operating Card
+
+> Project: `{info['name']}` | Type: `{info['app_type']}` | Preset: `{preset}` | Stack: {', '.join(info['stack'])}
+> Powered by the portable `role-mastery` 7-stage expert loop (never copy tactics blindly from other projects).
+
+## 1. Project Context Fit & Explicit Kill-List
+- Primary buyer & buying cycle: <fill from live project truth>
+- #1 bottleneck right now: <fill from real metrics>
+- **Does NOT Apply Here (anti-copy-paste)**: <list >= 2 tactics/channels explicitly excluded for this project>
+
+## 2. North Star & Anti-Vanity Guardrail
+- North Star: {ns}
+- Anti-vanity rule: never report submission counts, post counts, or patrol counts as outcomes.
+
+## 3. MECE Sole-Owned Scope (Zero Co-Management)
+- Owned domains: {', '.join(gov['domains'])}
+- Owned assets: {', '.join(gov['assets'])}
+- Misroute rule: hand off out-of-scope requests immediately via `agentops send`.
+
+## 4. External Tier-1 Benchmark Notes
+- Last benchmarked: {today}
+- Action: research current Top-10 winners and platform algorithm/policy changes via web search.
+
+## 5. 14-Day Rolling Plan & Evidence Cards (60 / 20 / 20)
+| Bucket | Initiative | Demand Source | Target Metric | Window | Scale / Kill Line |
+| --- | --- | --- | --- | --- | --- |
+| 60% Core | <compounding play> | <real data> | <outcome delta> | `D+7/D+14` | <threshold> |
+| 20% Trend | <24h capture> | <live spike> | <capture metric> | `D+3` | <threshold> |
+| 20% Expand | <ICE experiment> | <gap analysis> | <validation signal> | `D+14` | <threshold> |
+
+## 6. Kill Log (Retired Zero-ROI Tactics & Idle Patrols)
+| Date | Retired Item | Evidence / Reason | Replacement |
+| --- | --- | --- | --- |
+| `{today}` | (none yet) | - | - |
+
+## 7. Last Coordinator 6-Dimension Deep Audit
+- Status: initialized, awaiting first review (`agentops audit-track --project . --role {role}`).
+"""
+    if not dry_run:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8", newline="\n")
+    return "created"
+
+
+def parse_simple_frontmatter(path: Path) -> dict[str, object]:
+    raw = path.read_text(encoding="utf-8", errors="ignore")
+    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n?", raw, re.S)
+    if not m:
+        return {}
+    meta: dict[str, object] = {}
+    for line in m.group(1).splitlines():
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        key = k.strip()
+        val = v.strip()
+        if val.startswith("[") and val.endswith("]"):
+            inner = val[1:-1].strip()
+            meta[key] = [item.strip().strip('"').strip("'") for item in inner.split(",") if item.strip()]
+        else:
+            meta[key] = val.strip('"').strip("'")
+    return meta
+
+
+def check_role_cards_health(project_dir: Path, stale_days: int = ROLE_PLAN_MAX_AGE_DAYS) -> tuple[list[str], list[str]]:
+    """Return (mece_overlaps, stale_or_incomplete_plans) across .local/roles/*-os.md."""
+    rdir = project_dir / ".local" / "roles"
+    if not rdir.is_dir():
+        return [], []
+    domain_claims: dict[str, list[str]] = {}
+    asset_claims: dict[str, list[str]] = {}
+    stale_issues: list[str] = []
+    today = datetime.date.today()
+
+    for fp in sorted(rdir.glob("*-os.md")):
+        meta = parse_simple_frontmatter(fp)
+        role_name = str(meta.get("role") or fp.stem.replace("-os", "")).strip()
+        for dom in (meta.get("owned_domains") or []):
+            slug = str(dom).strip().lower()
+            if slug:
+                domain_claims.setdefault(slug, []).append(role_name)
+        for asset in (meta.get("owned_assets") or []):
+            slug = str(asset).strip().lower()
+            if slug:
+                asset_claims.setdefault(slug, []).append(role_name)
+        rev = str(meta.get("last_reviewed") or "").strip()
+        if not rev:
+            stale_issues.append(f"{role_name}: missing last_reviewed")
+        else:
+            try:
+                rev_dt = datetime.date.fromisoformat(rev[:10])
+                age = (today - rev_dt).days
+                if age > stale_days:
+                    stale_issues.append(f"{role_name}: plan stale ({age}d > {stale_days}d)")
+            except ValueError:
+                stale_issues.append(f"{role_name}: invalid last_reviewed '{rev}'")
+
+    overlaps: list[str] = []
+    for slug, owners in sorted(domain_claims.items()):
+        uniq = sorted(set(owners))
+        if len(uniq) > 1:
+            overlaps.append(f"domain '{slug}' co-owned by {', '.join(uniq)}")
+    for slug, owners in sorted(asset_claims.items()):
+        uniq = sorted(set(owners))
+        if len(uniq) > 1:
+            overlaps.append(f"asset '{slug}' co-owned by {', '.join(uniq)}")
+    return overlaps, stale_issues
+
+
+def check_dag_schedule_inversions(project_dir: Path) -> list[str]:
+    """Validate .local/schedules/wave-plan.json has zero upstream->downstream time inversions."""
+    plan_path = project_dir / ".local" / "schedules" / "wave-plan.json"
+    if not plan_path.is_file():
+        return []
+    try:
+        data = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"invalid wave-plan.json: {exc}"]
+    issues: list[str] = []
+    jobs = data.get("jobs") or []
+    by_tier: dict[str, list[dict]] = {}
+    for job in jobs:
+        if not job.get("enabled", True):
+            continue
+        tier = str(job.get("tier") or "")
+        if tier in {"daily_radar", "weekly_deep"}:
+            by_tier.setdefault(tier, []).append(job)
+    for tier, items in by_tier.items():
+        first_run: dict[str, int] = {}
+        for item in items:
+            role = str(item.get("owner_role") or "")
+            mins = item.get("minute_of_day")
+            if role and isinstance(mins, int):
+                first_run[role] = min(first_run.get(role, mins), mins)
+        for item in items:
+            role = str(item.get("owner_role") or "")
+            mins = item.get("minute_of_day")
+            if not role or not isinstance(mins, int):
+                continue
+            deps = item.get("upstream_deps")
+            if deps is None and role in ROLE_GOVERNANCE:
+                deps = ROLE_GOVERNANCE[role]["upstream_deps"]
+            for dep in (deps or []):
+                if dep in first_run and mins < first_run[dep]:
+                    issues.append(f"{tier}: '{role}' ({mins}m) runs before upstream '{dep}' ({first_run[dep]}m)")
+    return issues
+
+
 def render_control_tower(info: dict, roster: list[dict], lang: str, preset: str) -> str:
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     check_en, check_zh = APP_TYPE_CHECKLIST[info["app_type"]]
@@ -761,42 +1084,32 @@ def render_control_tower(info: dict, roster: list[dict], lang: str, preset: str)
             "",
             "## 1. 分线花名册（总控唯一建线）",
             "",
-            "| 角色规范名 | 会话直达 | 写权限边界 | 置顶 | 状态 |",
-            "| --- | --- | --- | --- | --- |",
+            "| 角色规范名 | 会话直达 | Wave | MECE 主责域 | 作战卡 | 置顶 | 状态 |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
         ]
         for row in roster:
             cid = row.get("id", "")
             link = f"[点击直达](conversation://{cid})" if cid else "(待创建 / 跨端会话)"
             pin = "置顶" if row.get("pinned") else "常规"
-            spec = ROLES[row["role"]]
-            lines.append(f"| {row['title']} | {link} | {spec['zh_scope']} | {pin} | {row.get('status', 'active')} |")
+            gov = ROLE_GOVERNANCE[row["role"]]
+            card_link = f"[{row['role']}-os.md](./roles/{row['role']}-os.md)"
+            lines.append(f"| {row['title']} | {link} | W{gov['wave']} | `{', '.join(gov['domains'][:2])}` | {card_link} | {pin} | {row.get('status', 'active')} |")
         lines.extend(
             [
                 "",
-                "## 2. 实时工程基线",
+                "## 2. 实时经营基线与本周瓶颈",
                 "",
-                f"- 分支：`{info['branch']}` @ `{info['head_sha']}`",
-                f"- 识别技术栈：{', '.join(info['stack'])}",
-                f"- Worktree 数量：`{info['worktree_count']}`",
+                f"- 分支：`{info['branch']}` @ `{info['head_sha']}` ｜ 技术栈：{', '.join(info['stack'])}",
                 f"- 类型验收重点：{check_zh}",
+                "- 驾驶舱纪律：本文件严格 `<= 15 KB`；历史流水归档至 `.local/archive/`。",
                 "",
-                "## 3. 全局共守红线",
+                "## 3. 全局共守红线（MECE + 四波次）",
                 "",
-                "- 唯一写入权：仅 `【开发】` 修改主仓与发版；仅 `【总控】` 增开新分线。",
-                "- 工单总线：优先通过 `ticket_bus.py` 走 `.local/bus/REQ-XX.json`（自动直推 + 状态机闭环）。",
-                "- 代码确认推翻重来删死码（Git 留史）；对话与生产数据一律可逆归档禁误删。",
+                "- 一责一主：每个领域/渠道/资产严格 1 条主责分线；越界任务经 `agentops send` 转交。",
+                "- 唯一写入权：仅 `【开发】` 修改主仓与发版；仅 `【总控】` 增开分线并定期 `agentops audit-track` 把关。",
+                "- 四波次 DAG：Wave 1 一手信号 -> Wave 2 用户真相 -> Wave 3 增长与工程 -> Wave 4 总控统筹。",
                 "",
-                "## 4. 各分线独立进度",
-                "",
-            ]
-        )
-        for row in roster:
-            lines.append(f"### {row['title']}")
-            lines.append("- 当前聚焦：初始化接管核查。")
-            lines.append("")
-        lines.extend(
-            [
-                "## 5. 跨线需求台账（`REQ-XX`）",
+                "## 4. 在途跨线需求台账（`REQ-XX`，仅留活跃项）",
                 "",
                 "| 单号 | 发起方 | 承接方 | 模式 | 状态 | 备注 |",
                 "| --- | --- | --- | --- | --- | --- |",
@@ -809,46 +1122,36 @@ def render_control_tower(info: dict, roster: list[dict], lang: str, preset: str)
     lines = [
         f"# {info['name']} Control Tower (`.local/control-tower.md`)",
         "",
-        f"> Last synced: {now} | Type: `{info['app_type']}` | Preset: `{preset}` (local-only, gitignored)",
+        f"> Last synced: {now} | Type: `{info['app_type']}` | Preset: `{preset}` (executive cockpit <= 15 KB, gitignored)",
         "",
-        "## 1. Track Roster (Coordinator Sole Creator)",
+        "## 1. Track Roster (MECE Single-Owner, Coordinator Sole Creator)",
         "",
-        "| Normalized Role | Direct Link | Scope | Pin | Status |",
-        "| --- | --- | --- | --- | --- |",
+        "| Normalized Role | Direct Link | Wave | MECE Domains | Operating Card | Pin | Status |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in roster:
         cid = row.get("id", "")
         link = f"[Open track](conversation://{cid})" if cid else "(manual / cross-IDE)"
         pin = "Pinned" if row.get("pinned") else "Standard"
-        spec = ROLES[row["role"]]
-        lines.append(f"| {row['title']} | {link} | {spec['en_scope']} | {pin} | {row.get('status', 'active')} |")
+        gov = ROLE_GOVERNANCE[row["role"]]
+        card_link = f"[{row['role']}-os.md](./roles/{row['role']}-os.md)"
+        lines.append(f"| {row['title']} | {link} | W{gov['wave']} | `{', '.join(gov['domains'][:2])}` | {card_link} | {pin} | {row.get('status', 'active')} |")
     lines.extend(
         [
             "",
-            "## 2. Live Engineering Baseline",
+            "## 2. Live Baseline & Top Bottlenecks",
             "",
-            f"- Branch: `{info['branch']}` @ `{info['head_sha']}`",
-            f"- Detected stack: {', '.join(info['stack'])}",
-            f"- Worktrees: `{info['worktree_count']}`",
+            f"- Branch: `{info['branch']}` @ `{info['head_sha']}` | Stack: {', '.join(info['stack'])}",
             f"- Type quality bar: {check_en}",
+            "- Cockpit hygiene: keep this file `<= 15 KB`; archive historical logs under `.local/archive/`.",
             "",
-            "## 3. Shared Red Lines",
+            "## 3. Shared Governance (MECE + 4-Wave DAG)",
             "",
-            "- Single write owner: only `[Dev]` edits main repo and releases; only `[Coordinator]` spawns tracks.",
-            "- Ticket bus: use `ticket_bus.py` (`.local/bus/REQ-XX.json`) for auto-push & deterministic closure.",
-            "- Delete dead code after approved rewrites (Git keeps history); archive chats reversibly.",
+            "- Single owner per domain/channel/asset; hand off misrouted tasks immediately via `agentops send`.",
+            "- Single write owner: only `[Dev]` edits main repo and releases; only `[Coordinator]` spawns tracks and runs `agentops audit-track`.",
+            "- 4-Wave DAG: Wave 1 Raw Signals -> Wave 2 Customer Truth -> Wave 3 Growth & Build -> Wave 4 Executive Review.",
             "",
-            "## 4. Per-Track Progress",
-            "",
-        ]
-    )
-    for row in roster:
-        lines.append(f"### {row['title']}")
-        lines.append("- Focus: initial takeover audit.")
-        lines.append("")
-    lines.extend(
-        [
-            "## 5. Cross-Track Request Ledger (`REQ-XX`)",
+            "## 4. Open Cross-Track Request Ledger (`REQ-XX`)",
             "",
             "| ID | From | To | Mode | Status | Notes |",
             "| --- | --- | --- | --- | --- | --- |",
@@ -944,6 +1247,8 @@ def cmd_init(args: argparse.Namespace) -> int:
     print(f"  - AGENTS.md: {ensure_agents_md(project_dir, info, args.lang, preset, dry_run)}")
     print(f"  - DESIGN.md: {ensure_design_md(project_dir, info, args.with_design, dry_run)}")
     print(f"  - .local/evolution-local.md: {ensure_evolution_local(project_dir, dry_run)}")
+    for rkey in ("coordinator", "dev"):
+        print(f"  - .local/roles/{rkey}-os.md: {ensure_role_os_card(project_dir, rkey, info, args.lang, preset, dry_run)}")
 
     roster: list[dict] = []
     if client.available:
@@ -1153,6 +1458,10 @@ def cmd_refactor(args: argparse.Namespace) -> int:
     ct_path.parent.mkdir(parents=True, exist_ok=True)
     ct_path.write_text(render_control_tower(info, roster, args.lang, preset), encoding="utf-8", newline="\n")
     print(f"  - .local/control-tower.md: refreshed ({len(roster)} active tracks)")
+    for row in roster:
+        rkey = str(row.get("role", ""))
+        if rkey in ROLE_GOVERNANCE:
+            print(f"  - .local/roles/{rkey}-os.md: {ensure_role_os_card(project_dir, rkey, info, args.lang, preset, False)}")
     if calibration_cards:
         print(f"  - Calibration prompt cards: {', '.join(calibration_cards)}")
     print("Done. Zero conversations were permanently deleted.")
@@ -1211,6 +1520,7 @@ def cmd_spawn(args: argparse.Namespace) -> int:
         print(f"  - Offline/cross-IDE mode: starter card saved to .local/bootstrap-prompts/{card_name}")
     else:
         print(f"  - [dry-run] Would spawn '{title}' and register in .local/control-tower.md")
+    print(f"  - .local/roles/{role}-os.md: {ensure_role_os_card(project_dir, role, info, args.lang, preset, dry_run)}")
     return 0
 
 
@@ -1323,6 +1633,22 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     ct = project_dir / ".local" / "control-tower.md"
     checks.append(("control-tower.md", ct.exists(), "ok" if ct.exists() else "missing .local/control-tower.md"))
+    if ct.exists():
+        ct_sz = ct.stat().st_size
+        checks.append((
+            "control-tower <= 15 KB",
+            ct_sz <= CONTROL_TOWER_BUDGET_BYTES,
+            f"{ct_sz}B" if ct_sz <= CONTROL_TOWER_BUDGET_BYTES else f"{ct_sz}B (> {CONTROL_TOWER_BUDGET_BYTES}B); archive history to .local/archive/",
+        ))
+
+    mece_overlaps, stale_plans = check_role_cards_health(project_dir)
+    if (project_dir / ".local" / "roles").is_dir():
+        checks.append(("no MECE domain overlap", not mece_overlaps, "ok" if not mece_overlaps else "; ".join(mece_overlaps)))
+        checks.append(("role plans fresh <=14d", not stale_plans, "ok" if not stale_plans else "; ".join(stale_plans)))
+
+    dag_inversions = check_dag_schedule_inversions(project_dir)
+    if (project_dir / ".local" / "schedules" / "wave-plan.json").is_file():
+        checks.append(("no DAG inversions", not dag_inversions, "ok" if not dag_inversions else "; ".join(dag_inversions)))
 
     bdir = project_dir / ".local" / "bus"
     open_tickets = 0
@@ -1373,6 +1699,93 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if all_ok else 1
 
 
+def cmd_audit_track(args: argparse.Namespace) -> int:
+    project_dir = Path(args.project).resolve()
+    if not project_dir.is_dir():
+        raise SystemExit(f"Project directory does not exist: {project_dir}")
+
+    rdir = project_dir / ".local" / "roles"
+    if args.role == "all":
+        if rdir.is_dir() and any(rdir.glob("*-os.md")):
+            roles = [fp.stem.replace("-os", "") for fp in sorted(rdir.glob("*-os.md"))]
+        else:
+            roles = ["coordinator", "dev"]
+    else:
+        roles = [args.role]
+
+    mece_overlaps, stale_plans = check_role_cards_health(project_dir, stale_days=args.stale_days)
+    dag_inversions = check_dag_schedule_inversions(project_dir)
+
+    tickets: list[dict] = []
+    bdir = project_dir / ".local" / "bus"
+    if bdir.is_dir():
+        for fp in sorted(bdir.glob("*.json")):
+            try:
+                tickets.append(json.loads(fp.read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError):
+                continue
+
+    print(f"AgentOps OS Single-Track Deep Audit | Project: {project_dir.name} | Stale Gate: {args.stale_days}d")
+    overall_ok = True
+    for role in roles:
+        findings: list[str] = []
+        card_path = rdir / f"{role}-os.md"
+        if not card_path.is_file():
+            findings.append(f"missing .local/roles/{role}-os.md")
+        else:
+            raw = card_path.read_text(encoding="utf-8", errors="ignore")
+            meta = parse_simple_frontmatter(card_path)
+            if not str(meta.get("north_star") or "").strip():
+                findings.append("empty north_star in role card")
+            if "Kill-List" not in raw and "明确不做" not in raw:
+                findings.append("missing explicit Kill-List section")
+            if "Evidence" not in raw and "证据卡" not in raw:
+                findings.append("missing Evidence Card rolling plan section")
+
+        for item in mece_overlaps:
+            if role in item:
+                findings.append(f"MECE: {item}")
+        for item in stale_plans:
+            if item.startswith(f"{role}:"):
+                findings.append(f"FRESHNESS: {item}")
+        for item in dag_inversions:
+            if f"'{role}'" in item:
+                findings.append(f"DAG: {item}")
+
+        role_open = [t for t in tickets if t.get("state") != "CLOSED" and role in {str(t.get("to", "")).lower(), str(t.get("from", "")).lower()}]
+        pending_relay = [t for t in role_open if t.get("push_status") == "pending_relay"]
+        if pending_relay:
+            findings.append(f"HANDOFF: {len(pending_relay)} pending_relay ticket(s)")
+
+        sig_path = project_dir / ".local" / "signals" / f"{role}.json"
+        sig_note = "signal=present" if sig_path.is_file() else "signal=not-emitted-yet"
+
+        verdict = "PASS" if not findings else "DRIFT_WARN"
+        if findings:
+            overall_ok = False
+        print(f"  [{verdict:10s}] {role:12s} | {sig_note} | open_tickets={len(role_open)}")
+        for f in findings:
+            print(f"      - {f}")
+
+        if findings and args.emit_ticket:
+            bus_script = ROOT / "scripts" / "ticket_bus.py"
+            if bus_script.is_file():
+                body = "Coordinator 6-dimension deep audit detected drift:\n- " + "\n- ".join(findings) + "\n\nFix within 7 days and emit return receipt."
+                subprocess.call([
+                    sys.executable, str(bus_script), "send",
+                    "--project", str(project_dir),
+                    "--id", f"COURSE-CORRECTION-{role}",
+                    "--from", "coordinator", "--to", role,
+                    "--title", f"Course correction audit ({role})",
+                    "--mode", "plan-only", "--body", body, "--no-push",
+                ])
+
+    print("\nCoordinator 6-Dimension Qualitative Rubric:")
+    print("  1. Outcome vs vanity   2. Evidence cards   3. External benchmarks <=14d")
+    print("  4. MECE & handoff      5. Kill discipline  6. Bottleneck alignment")
+    return 0 if overall_ok else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="AgentOps OS project init, legacy refactor, track spawner, and doctor.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1415,6 +1828,13 @@ def main() -> int:
     p_doc.add_argument("--offline", action="store_true", help="Never connect to Antigravity ConversationService.")
     p_doc.add_argument("--force-live", action="store_true", help="Allow live ConversationService even for temp/external dirs.")
 
+    p_aud = sub.add_parser("audit-track", help="Run Coordinator 6-dimension single-track audit and optional drift ticket.")
+    p_aud.add_argument("--project", default=".")
+    p_aud.add_argument("--role", default="all", choices=["all", *ROLES.keys()])
+    p_aud.add_argument("--lang", choices=["en", "zh"], default="en")
+    p_aud.add_argument("--stale-days", type=int, default=ROLE_PLAN_MAX_AGE_DAYS)
+    p_aud.add_argument("--emit-ticket", action="store_true", help="Emit COURSE_CORRECTION ticket into .local/bus/ on drift.")
+
     args = parser.parse_args()
     if args.command == "init":
         return cmd_init(args)
@@ -1422,6 +1842,8 @@ def main() -> int:
         return cmd_refactor(args)
     if args.command == "spawn":
         return cmd_spawn(args)
+    if args.command == "audit-track":
+        return cmd_audit_track(args)
     return cmd_doctor(args)
 
 

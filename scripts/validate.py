@@ -200,6 +200,7 @@ def gate_assets() -> list[str]:
         (ROOT / "docs" / "index.md", ROOT / "docs" / "zh" / "index.md"),
         (ROOT / "docs" / "guide" / "quickstart.md", ROOT / "docs" / "zh" / "guide" / "quickstart.md"),
         (ROOT / "docs" / "guide" / "multi-track.md", ROOT / "docs" / "zh" / "guide" / "multi-track.md"),
+        (ROOT / "docs" / "guide" / "role-mastery.md", ROOT / "docs" / "zh" / "guide" / "role-mastery.md"),
         (ROOT / "docs" / "guide" / "rule-zones.md", ROOT / "docs" / "zh" / "guide" / "rule-zones.md"),
         (ROOT / "docs" / "guide" / "self-evolution.md", ROOT / "docs" / "zh" / "guide" / "self-evolution.md"),
         (ROOT / "docs" / "guide" / "clients.md", ROOT / "docs" / "zh" / "guide" / "clients.md"),

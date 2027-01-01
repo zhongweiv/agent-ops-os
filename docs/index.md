@@ -49,7 +49,7 @@ AgentOps OS compiles one clean bilingual source (`< 12 KB` always-on core) into 
 ## Next Steps
 
 - Start with [Quickstart](./guide/quickstart.md) to install the unified `agentops` command.
-- Explore [Multi-Track & Ticket Bus](./guide/multi-track.md) to stop copy-pasting long prompts.
+- Explore [Multi-Track & Ticket Bus](./guide/multi-track.md) and [Proactive Role Mastery & DAG](./guide/role-mastery.md).
 - Read [CLI Reference](./reference/cli.md) for every command and flag.
 - Switch language anytime: [简体中文文档](./zh/index.md).
 

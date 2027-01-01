@@ -22,6 +22,7 @@ Companion handbook to [core-os.md](../../CLAUDE.md), packaging battle-tested ope
 | Zero-downtime swaps, single backup, paid-test control, permissions, browser/mail hygiene | [05-deploy-ops-security-and-hygiene.md](./references/05-deploy-ops-security-and-hygiene.md) |
 | Growth, SEO/GEO, content publishing, visuals, short UTMs, paid ads, community ops | [06-growth-content-ads-and-community.md](./references/06-growth-content-ads-and-community.md) |
 | 4-layer rule taxonomy, anti-duplication, context budget hygiene, 6-step project bootstrap | [07-rule-taxonomy-and-evolution.md](./references/07-rule-taxonomy-and-evolution.md) |
+| Tier-1 proactive mastery playbooks for all 9 roles, GEO/SEO rigor, DAG cadence & track audits | [08-role-mastery-and-growth-flywheel.md](./references/08-role-mastery-and-growth-flywheel.md) |
 | Anonymized historical lessons and promoted rules | [evolution-log.md](./references/evolution-log.md) |
 
 ## 2. Non-Negotiable Backbone
