@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 
 BUNDLED_SKILL_SCRIPTS = {
     "agentops-init": ["bootstrap_project.py"],

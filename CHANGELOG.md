@@ -3,6 +3,11 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.2] - 2027-01-01
+
+### Changed
+- **Plain-language reporting & zero-guesswork decisions (`core-os.md` §1, `EVO-041`)**: Promoted a bilingual hard rule requiring user-facing summaries and approval questions to lead with plain business language (keeping table/column names, file/line paths, SQL jargon, Git SHAs, and internal ticket IDs inside cross-track tickets and the trailing delivery checklist) and state all 4 key decision facts upfront (what changes with before/after numbers, what stays untouched, sender/recipients/trigger/effective time/how to change later, and approve vs skip outcomes).
+
 ## [2.0.1] - 2027-01-01
 
 ### Changed

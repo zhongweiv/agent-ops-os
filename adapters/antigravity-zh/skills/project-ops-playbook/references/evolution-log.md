@@ -44,3 +44,4 @@
 | `EVO-038` | 媒体安全 | 既有凭证零泄露条款未覆盖截图、录屏与演示视频，易在演示或复现时误录密钥与内部敏感操作 | 明确凭证严禁进入截图、录屏与演示视频，录制前遮罩或跳过隐藏/内部敏感步骤 | [05](./05-deploy-ops-security-and-hygiene.md) §五.5 | `PROMOTED` |
 | `EVO-039` | 持久化验收 | 仅检查静态渲染或当页保存反馈易漏掉重载/重开后的落盘报错与状态丢失 | 数据录入与设置流发布前必走真实端/模拟器「输入 -> 保存 -> 重开/刷新 -> 核对落盘」，修复后全链路复测再发 | [04](./04-ui-ux-and-visual-acceptance.md) §五 | `PROMOTED` |
 | `EVO-040` | 定时任务跨项目总线 | 定时巡检运行在独立隔离 `projectId` 下，直推主工作区分线会因安全边界返回 `PermissionDenied`，且环境优先写入 `from_conv_id` 会留错回执地址 | 优先从 `.local/control-tower.md` 花名册解析规范 `from_conv_id` 再回退环境变量；持久化 `push_status: pending_relay`；新增 `agentops relay` 由主工作区分线一键补推 | [agentops-bus](../../agentops-bus/SKILL.md) + `ticket_bus.py` + `tests/test_agent_ops_os.py` | `PROMOTED` |
+| `EVO-041` | 说人话与完整决策要素 | 面向用户的汇报与拍板提问堆砌库表/列名、源码文件名/行号、SQL 或内部单号，且漏写收发人/生效条件/改前改后直观数字，迫使用户追问 | 在总纲常驻层确立「说人话与决策要素一次说清」硬红线：面向用户先讲业务大白话（细节留工单与末尾交付清单）；涉及拍板/邮件/预算/定价/定时/生产写库首条必一次写全改什么、不动什么、谁发给谁何时生效与以后怎么改、同意与不改的差别 | [core-os.md](../../../rules/AGENTS.md) §1 | `PROMOTED` |
