@@ -675,6 +675,12 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     parser = argparse.ArgumentParser(description="Zero-copy cross-track ticket state machine for AgentOps OS.")
     sub = parser.add_subparsers(dest="command", required=True)
 
