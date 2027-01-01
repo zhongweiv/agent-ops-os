@@ -17,7 +17,7 @@ Prefer the unified `agentops` CLI (`~/.agent-ops-os/bin/agentops` or `agentops.c
 
 1. **Antigravity persistent tracks (default zero-copy)**: `ticket_bus.py send` / `transition` / `reply` automatically invokes `agentapi send-message` to wake the target track conversation directly (permission gates still prompt the user on sensitive actions).
 2. **One-shot parallel sprints**: Prefer native `/swarm` (shared `@mention` board) or `run_workflow` (typed schema returns) when no persistent track is needed.
-3. **Cross-IDE fallback (Claude Code / Codex / Cursor / Gemini CLI)**: Same `.local/bus/REQ-XX.json` file; paste only the 1-line relay printed by `ticket_bus.py`.
+3. **Cross-IDE fallback (Claude Code / Codex / Cursor / Gemini CLI)**: Reuse the same `.local/bus/REQ-XX.json` file; paste only the 1-line relay printed by `ticket_bus.py` (prefer `agentops show --id REQ-XX` since IDE `read_file` tools often ignore gitignored `.local/`).
 
 ## 2. Core Commands
 
@@ -33,6 +33,9 @@ agentops transition --project . --id REQ-02 --state AUDITED --note "Found P1 cal
 agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
   --status DONE --sha abc1234 --tests "pytest 12/12" --summary-file ./receipt.md
 
+# Read full ticket details (works even when IDE read_file skips gitignored .local/)
+agentops show --project . --id REQ-01
+
 # Sender verifies and closes
 agentops close --project . --id retry-backoff-fix --note "Diff and live check passed"
 
@@ -43,4 +46,4 @@ agentops relay --project .
 agentops status --project . --open-only --stale-hours 24
 ```
 
-See [copyable-prompts-codeblock.md](../copyable-prompts-codeblock/SKILL.md) for manual fallback formatting when a recipient has no conversation ID.
+See [copyable-prompts-codeblock](../copyable-prompts-codeblock/SKILL.md) for manual fallback formatting when a recipient has no conversation ID.

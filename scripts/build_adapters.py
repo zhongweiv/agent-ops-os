@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/zhongweiv/agent-ops-os"
-VERSION = "1.3.6"
+VERSION = "1.3.7"
 
 BUNDLED_SKILL_SCRIPTS = {
     "agentops-init": ["bootstrap_project.py"],
@@ -42,10 +42,20 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
 
 
 def rewrite_core_links(text: str, skills_prefix: str) -> str:
+    text = re.sub(
+        r"\[playbook/SKILL\.md\]\(\./playbook/SKILL\.md\)",
+        f"[project-ops-playbook]({skills_prefix}/project-ops-playbook/SKILL.md)",
+        text,
+    )
     text = text.replace("(./playbook/SKILL.md)", f"({skills_prefix}/project-ops-playbook/SKILL.md)")
     text = re.sub(
         r"\(\./playbook/references/([^)]+)\)",
         rf"({skills_prefix}/project-ops-playbook/references/\1)",
+        text,
+    )
+    text = re.sub(
+        r"\[[^\]\n]+?\.md\]\(\./modules/([^)/]+)\.md\)",
+        rf"[\1]({skills_prefix}/\1/SKILL.md)",
         text,
     )
     text = re.sub(
@@ -63,6 +73,11 @@ def rewrite_playbook_skill_links(text: str, core_rel_from_skill: str) -> str:
 def rewrite_playbook_ref_links(text: str, core_rel_from_ref: str) -> str:
     text = text.replace("(../../core-os.md)", f"({core_rel_from_ref})")
     text = re.sub(
+        r"\[[^\]\n]+?\.md\]\(\.\./\.\./modules/([^)/]+)\.md\)",
+        r"[\1](../../\1/SKILL.md)",
+        text,
+    )
+    text = re.sub(
         r"\(\.\./\.\./modules/([^)/]+)\.md\)",
         r"(../../\1/SKILL.md)",
         text,
@@ -71,6 +86,11 @@ def rewrite_playbook_ref_links(text: str, core_rel_from_ref: str) -> str:
 
 
 def rewrite_module_links(text: str) -> str:
+    text = re.sub(
+        r"\[[^\]\n]+?\.md\]\(\./([^)/]+)\.md\)",
+        r"[\1](../\1/SKILL.md)",
+        text,
+    )
     return re.sub(r"\(\./([^)/]+)\.md\)", r"(../\1/SKILL.md)", text)
 
 

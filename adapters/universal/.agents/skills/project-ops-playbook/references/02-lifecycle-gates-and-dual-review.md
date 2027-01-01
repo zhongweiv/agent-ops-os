@@ -13,7 +13,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 - **Risk tiering**:
   - **Small deterministic low-risk fixes** (copy tweaks, clear CSS overflow, isolated zero-side-effect bugs): **Still inspect live code and callers first**; if proven clean, execute immediately without stalling. Escalate to full plan approval the moment any side effect, conflict, or wider scope appears.
   - **Medium/high-risk changes** (architecture, DDL, billing/payments, auth, API contracts, major UI): **Write the plan first; touch zero code until approved.**
-- **7 dimensions**: Follow [pre-change-deep-audit.md](../../pre-change-deep-audit/SKILL.md) (correctness/SSoT, live prod reality, timeouts/fail-closed/safety, full blast radius & sibling sweep, multi-viewport dual-theme UI/UE, user notice check, verification plan).
+- **7 dimensions**: Follow [pre-change-deep-audit](../../pre-change-deep-audit/SKILL.md) (correctness/SSoT, live prod reality, timeouts/fail-closed/safety, full blast radius & sibling sweep, multi-viewport dual-theme UI/UE, user notice check, verification plan).
 - **Red line**: No over-engineering, no gratuitous upstream restrictions, and no "leave for later" deferral of work that clearly belongs in scope.
 - **Exit**: Clear answers to what changes, why, worst-case rollback, and how correctness will be proven.
 
@@ -36,7 +36,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 - **Exit**: Smooth end-to-end journey across guest, unverified, zero-balance, paid, returning, and retry paths.
 
 ## Gate 06 - Pre-Release Full Verification & Visual QA
-- **Do**: Run unit tests, `-race` checks, static vet, negative/boundary cases; typecheck, locale parity, production build, E2E, and secret/bundle scans; inspect real rendered screenshots across `2560px` / `1440px` / `768px` / `375px` in both light and dark themes; follow [paid-testing-policy.md](../../paid-testing-policy/SKILL.md) for any billable API checks.
+- **Do**: Run unit tests, `-race` checks, static vet, negative/boundary cases; typecheck, locale parity, production build, E2E, and secret/bundle scans; inspect real rendered screenshots across `2560px` / `1440px` / `768px` / `375px` in both light and dark themes; follow [paid-testing-policy](../../paid-testing-policy/SKILL.md) for any billable API checks.
 - **Red line**: HTTP 200, green builds, passing tests, and `overflowX=false` **never replace human inspection of actual screenshots**.
 - **Exit**: All tests green, zero unapproved visual deltas, zero console/Worker/CSP errors.
 
@@ -54,7 +54,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 - **Exit**: `main...origin/main` at `0/0`, traceable SHA, prerequisite DDL verified.
 
 ## Gate 09 - Zero-Downtime Swap & Single Backup Retention
-- **Do**: Follow [zero-downtime-deploy.md](../../zero-downtime-deploy/SKILL.md): stage config & additive static files -> boot & warm standby replica -> validate config & swap traffic atomically -> roll standby before main -> rotate single latest-good backup only after health passes -> prune older release artifacts via strict allowlists.
+- **Do**: Follow [zero-downtime-deploy](../../zero-downtime-deploy/SKILL.md): stage config & additive static files -> boot & warm standby replica -> validate config & swap traffic atomically -> roll standby before main -> rotate single latest-good backup only after health passes -> prune older release artifacts via strict allowlists.
 - **Red line**: Never run in-place `docker compose up -d` / `restart` on live nodes; never run `docker image prune -a`; never overwrite the last-good backup on failure; warn and confirm if a service lacks zero-downtime capability.
 - **Exit**: All nodes on identical target image, health `ok`, valid rollback backup, healthy disk headroom.
 
@@ -65,7 +65,7 @@ Covers the full loop from initial idea to post-launch measurement and rule evolu
 
 ## Gate 11 - 3-State Report, Return Receipts, Notices & Downstream Handoff
 - **Do**:
-  - Report **Git commit / remote push / deployment status** using [dev-delivery-status-report.md](../../dev-delivery-status-report/SKILL.md).
+  - Report **Git commit / remote push / deployment status** using [dev-delivery-status-report](../../dev-delivery-status-report/SKILL.md).
   - Publish or update user-facing notices for meaningful visible changes (accurate category, verified live facts, direct links, no internal leaks, never pin stale early-version posts).
   - **Emit mandatory return receipts & downstream handoffs**: Output a direct-linked `[Cross-Track Receipt | ...]` block to every requester (one per requester on batched releases) plus clean handoff blocks for downstream ops/SEO/Ads/Dist tracks.
   - Update `.local/control-tower.md` and close temporary browser tabs created for this task.

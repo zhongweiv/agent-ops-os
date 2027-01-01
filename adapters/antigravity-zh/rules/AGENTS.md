@@ -13,8 +13,8 @@
 - 主仓与生产环境同一时间仅 **1 条开发线**有写权与发版权；总控台管调度、终审与看板；其余线严守只读/后台边界。
 - 重大多期新功能经批开独立 `git worktree` + 特性分支；跨线状态统一维护在 `.local/control-tower.md`（各线仅改自己区块与需求表）。
 - 协作对话统一 2 字前缀 `【角色】核心职责`（`【总控】`/`【开发】`/`【排障】`/`【运营】`/`【搜索】`/`【渠道】`/`【广告】`/`【邮箱】`/`【基建】`，独立分支 `【特性·短名】`）。
-- **强制自动直推工单与必回执**：同项目支持 `agentops` / 原生 `agentapi` 时，跨线派单与回执**必须直接执行** [agentops-bus.md](../skills/agentops-bus/SKILL.md)（`agentops send` / `reply`，支持 `--body-file`、`--summary-file` 与无前置单号 `reply --from <自> --to <收>`，自动直推唤醒对方并同步 `.local/control-tower.md`）；**严禁向用户输出代码块手动复制转发**，仅直推失败、跨端或外发时才按 [copyable-prompts-codeblock.md](../skills/copyable-prompts-codeblock/SKILL.md) 兜底。未回执不算闭环。
-- **总控唯一建线（全品类通用）**：新项目先立并置顶 `【总控】`，其余分线一律由总控查重创建（仅双主线置顶）并建册；新/老项目统一走 [agentops-init.md](../skills/agentops-init/SKILL.md)（`minimal`/`engineering`/`full-ops` 三档预设 + `doctor` 体检）。**不打架边界**：拍板推翻重来时彻底删旧死码（Git 留史）；对话与生产数据一律可逆归档/备份禁误删。见 [01-multi-track-org-and-control-tower.md](../skills/project-ops-playbook/references/01-multi-track-org-and-control-tower.md)。
+- **强制自动直推工单与必回执**：同项目支持 `agentops` / 原生 `agentapi` 时，跨线派单与回执**必须直接执行** [agentops-bus](../skills/agentops-bus/SKILL.md)（`agentops send` / `reply`，支持 `--body-file`、`--summary-file` 与无前置单号 `reply --from <自> --to <收>`，自动直推唤醒对方并同步 `.local/control-tower.md`）；**严禁向用户输出代码块手动复制转发**，仅直推失败、跨端或外发时才按 [copyable-prompts-codeblock](../skills/copyable-prompts-codeblock/SKILL.md) 兜底。未回执不算闭环。
+- **总控唯一建线（全品类通用）**：新项目先立并置顶 `【总控】`，其余分线一律由总控查重创建（仅双主线置顶）并建册；新/老项目统一走 [agentops-init](../skills/agentops-init/SKILL.md)（`minimal`/`engineering`/`full-ops` 三档预设 + `doctor` 体检）。**不打架边界**：拍板推翻重来时彻底删旧死码（Git 留史）；对话与生产数据一律可逆归档/备份禁误删。见 [01-multi-track-org-and-control-tower.md](../skills/project-ops-playbook/references/01-multi-track-org-and-control-tower.md)。
 
 ## 3. 12 关交付与双盲互审主轴
 - **接单必先独立审核，严禁盲目照单施工**：无论大小改动，开发线接任何跨线单前均先 `git fetch` 并实查最新源码、调用方与线上配置抓暗坑。审后零隐患的低风险小改直接施工；**中高风险**（架构/DDL/支付计费/鉴权/API 契约/大改版）或**审出暗坑/冲突/需改方案**须停手回执定案，严走 **A 发起 -> B 核现况评审 -> A/总控放行 -> B 施工测试 -> A/总控独立复审 diff/测试/截图 -> 放行上线**。
@@ -24,18 +24,18 @@
 ## 4. 专项场景路由表（按需读取）
 | 触发场景 | 必读规范 |
 | --- | --- |
-| 新项目初始化、老项目重构、三档预设、`doctor` 体检 | [agentops-init.md](../skills/agentops-init/SKILL.md) |
-| 零复制工单总线、自动传话与未闭环工单核查 | [agentops-bus.md](../skills/agentops-bus/SKILL.md) |
-| 多线编排、12 关、反回归、UI、增长、规则治理、冷启动 | [playbook/SKILL.md](../skills/project-ops-playbook/SKILL.md) |
-| 改代码/配置/DDL/脚本/界面前 | [pre-change-deep-audit.md](../skills/pre-change-deep-audit/SKILL.md) |
-| 生产部署、重启、切流、静态同步、回滚备份 | [zero-downtime-deploy.md](../skills/zero-downtime-deploy/SKILL.md) |
-| 付费模型/API/媒体实调测试 | [paid-testing-policy.md](../skills/paid-testing-policy/SKILL.md) |
-| 代码/配置/部署交付汇报 | [dev-delivery-status-report.md](../skills/dev-delivery-status-report/SKILL.md) |
-| SEO/GEO、站外发文、社区草稿、目录提交 | [seo-geo-content-standards.md](../skills/seo-geo-content-standards/SKILL.md) |
-| 手机端长文与竖卡排版 | [mobile-content-formatting.md](../skills/mobile-content-formatting/SKILL.md) |
-| 文章配图、机制图、封面、滑卡、横幅 | [visual-generation-craft.md](../skills/visual-generation-craft/SKILL.md) |
-| 浏览器/桌面操控与标签页卫生 | [browser-and-desktop-routing.md](../skills/browser-and-desktop-routing/SKILL.md)、[browser-tab-cleanup.md](../skills/browser-tab-cleanup/SKILL.md)、[proactive-browser-check.md](../skills/proactive-browser-check/SKILL.md) |
-| 交付文件定位与手动上传交棒 | [deliverable-folder-open.md](../skills/deliverable-folder-open/SKILL.md)、[manual-upload-shortcut.md](../skills/manual-upload-shortcut/SKILL.md) |
+| 新项目初始化、老项目重构、三档预设、`doctor` 体检 | [agentops-init](../skills/agentops-init/SKILL.md) |
+| 零复制工单总线、自动传话与未闭环工单核查 | [agentops-bus](../skills/agentops-bus/SKILL.md) |
+| 多线编排、12 关、反回归、UI、增长、规则治理、冷启动 | [project-ops-playbook](../skills/project-ops-playbook/SKILL.md) |
+| 改代码/配置/DDL/脚本/界面前 | [pre-change-deep-audit](../skills/pre-change-deep-audit/SKILL.md) |
+| 生产部署、重启、切流、静态同步、回滚备份 | [zero-downtime-deploy](../skills/zero-downtime-deploy/SKILL.md) |
+| 付费模型/API/媒体实调测试 | [paid-testing-policy](../skills/paid-testing-policy/SKILL.md) |
+| 代码/配置/部署交付汇报 | [dev-delivery-status-report](../skills/dev-delivery-status-report/SKILL.md) |
+| SEO/GEO、站外发文、社区草稿、目录提交 | [seo-geo-content-standards](../skills/seo-geo-content-standards/SKILL.md) |
+| 手机端长文与竖卡排版 | [mobile-content-formatting](../skills/mobile-content-formatting/SKILL.md) |
+| 文章配图、机制图、封面、滑卡、横幅 | [visual-generation-craft](../skills/visual-generation-craft/SKILL.md) |
+| 浏览器/桌面操控与标签页卫生 | [browser-and-desktop-routing](../skills/browser-and-desktop-routing/SKILL.md)、[browser-tab-cleanup](../skills/browser-tab-cleanup/SKILL.md)、[proactive-browser-check](../skills/proactive-browser-check/SKILL.md) |
+| 交付文件定位与手动上传交棒 | [deliverable-folder-open](../skills/deliverable-folder-open/SKILL.md)、[manual-upload-shortcut](../skills/manual-upload-shortcut/SKILL.md) |
 
 ## 5. 主动自进化与防重复建规
 - 遇纠偏、新规、新故障根因或复现 >=2 次时，先查重再归档至 [evolution-log.md](../skills/project-ops-playbook/references/evolution-log.md)；复现 >=2 次或明确拍板立即升格合并标 `PROMOTED`。个人偏好与私有经验独立沉淀至 `~/.agent-ops-os/local-rules/personal-rules.md` 与 `evolution-local.md`（升级永不覆盖）。

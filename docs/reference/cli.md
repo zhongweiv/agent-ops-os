@@ -18,6 +18,7 @@
 | `agentops send` | Create ticket JSON, sync control tower, auto-push via `agentapi` | `--id REQ-A31\|slug` (optional), `--from`, `--to`, `--title`, `--mode plan-only\|commit-push\|deploy\|read-only`, `--body` / `--body-file`, `--no-push` |
 | `agentops transition` | Advance state (`AUDITED` / `APPROVED` / `VERIFIED` / `BLOCKED`) | `--id`, `--state`, `--actor`, `--note`, `--no-push` |
 | `agentops reply` | Emit `DONE` or `BLOCKED` return receipt to sender (supports ad-hoc receipts) | `--id`, `--from`, `--to` (for ad-hoc), `--status DONE\|BLOCKED`, `--sha`, `--tests`, `--summary` / `--summary-file`, `--no-push` |
+| `agentops show` | Print ticket details (works even when IDE `read_file` ignores `.local/`) | `--id`, `--json` |
 | `agentops close` | Close ticket after independent verification | `--id`, `--note` |
 | `agentops relay` | Re-push `pending_relay` tickets from a main-workspace track (refreshes roster IDs) | `--id` (optional), `--dry-run`, `--no-refresh-ids` |
 | `agentops status` | Deterministic open/stale ticket listing (all `*.json`) | `--open-only`, `--stale-hours 24` |

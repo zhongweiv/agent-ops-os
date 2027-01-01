@@ -192,6 +192,29 @@ class TestClientContracts(unittest.TestCase):
             # Clean restore passes again
             self.assertEqual(verify_install.main(["--tool", "all", "--scope", "project", "--home-dir", str(home), "--project", str(proj)]), 0)
 
+    def test_compiled_skill_link_labels_and_balanced_fences(self) -> None:
+        for rel in ("core/en/modules/agentops-init.md", "core/zh/modules/agentops-init.md"):
+            txt = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertEqual(txt.count("```") % 2, 0, f"Unbalanced code fence in {rel}")
+
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            for lang in ("en", "zh"):
+                ad = base / f"adapters-{lang}"
+                build_adapters.build_all(ad, lang=lang, include_zh_plugin=(lang == "en"))
+                for doc in (
+                    ad / "codex" / "AGENTS.md",
+                    ad / "gemini-cli" / "GEMINI.md",
+                    ad / "claude-code" / "CLAUDE.md",
+                ):
+                    raw = doc.read_text(encoding="utf-8")
+                    self.assertIn("[agentops-init](", raw, f"{lang}:{doc.name}")
+                    self.assertIn("[agentops-bus](", raw, f"{lang}:{doc.name}")
+                    self.assertIn("[project-ops-playbook](", raw, f"{lang}:{doc.name}")
+                    self.assertNotIn("[agentops-init.md]", raw, f"{lang}:{doc.name}")
+                    self.assertNotIn("[agentops-bus.md]", raw, f"{lang}:{doc.name}")
+                    self.assertNotIn("[playbook/SKILL.md]", raw, f"{lang}:{doc.name}")
+
 
 if __name__ == "__main__":
     unittest.main()

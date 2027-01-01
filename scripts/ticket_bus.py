@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 VALID_STATES = {"OPEN", "AUDITED", "APPROVED", "DONE", "VERIFIED", "CLOSED", "BLOCKED"}
@@ -288,7 +289,22 @@ def normalize_single_line(text: str) -> str:
     return re.sub(r"[\r\n]+", " ", str(text)).strip()
 
 
-def try_push_agentapi(recipient_id: str, title: str, message: str, no_push: bool) -> tuple[bool, str]:
+def _is_under_temp_dir(path: Path) -> bool:
+    try:
+        target = os.path.normcase(str(path.resolve()))
+        tmp_root = os.path.normcase(str(Path(tempfile.gettempdir()).resolve()))
+        return os.path.commonpath([target, tmp_root]) == tmp_root
+    except (OSError, ValueError):
+        return False
+
+
+def try_push_agentapi(
+    recipient_id: str,
+    title: str,
+    message: str,
+    no_push: bool,
+    project_dir: Path | None = None,
+) -> tuple[bool, str]:
     if no_push:
         return False, "push skipped (--no-push)"
     if not recipient_id:
@@ -296,6 +312,9 @@ def try_push_agentapi(recipient_id: str, title: str, message: str, no_push: bool
 
     override = os.environ.get("AGENT_OPS_OS_AGENTAPI", "").strip()
     native_exe = os.environ.get("ANTIGRAVITY_AGENTAPI_EXE", "").strip()
+
+    if not override and project_dir is not None and _is_under_temp_dir(project_dir):
+        return False, "push skipped (temp directory guard)"
 
     if override:
         is_batch = override.lower().endswith((".bat", ".cmd"))
@@ -361,7 +380,8 @@ def cmd_send(args: argparse.Namespace) -> int:
     roster = parse_roster_ids(control_tower_path(project_dir))
     from_role = normalize_role(args.sender)
     to_role = normalize_role(args.to)
-    from_cid = args.from_id or roster.get(from_role, "") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+    env_cid = "" if _is_under_temp_dir(project_dir) else os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+    from_cid = args.from_id or roster.get(from_role, "") or env_cid
     to_cid = args.to_id or roster.get(to_role, "")
     if not to_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", args.to.strip(), re.I):
         to_cid = args.to.strip()
@@ -390,7 +410,7 @@ def cmd_send(args: argparse.Namespace) -> int:
     sync_control_tower_row(project_dir, ticket)
 
     msg = build_handoff_message(ticket, project_dir)
-    pushed, push_note = try_push_agentapi(to_cid, f"[{req_id}] {ticket['title']}", msg, args.no_push)
+    pushed, push_note = try_push_agentapi(to_cid, f"[{req_id}] {ticket['title']}", msg, args.no_push, project_dir=project_dir)
     ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
     ticket["push_note"] = push_note
     save_ticket(project_dir, ticket)
@@ -399,7 +419,7 @@ def cmd_send(args: argparse.Namespace) -> int:
     if not pushed:
         if "permissiondenied" in push_note.lower():
             print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {req_id}' from any main-workspace track (e.g. Coordinator/Mail) to deliver.")
-        print(f"Cross-IDE 1-line relay: Read .local/bus/{req_id}.json, audit live state first, then run ticket_bus.py reply --id {req_id}")
+        print(f"Cross-IDE 1-line relay: Run 'agentops show --id {req_id}', audit live state first, then run 'agentops reply --id {req_id} --status DONE --summary ...'")
     return 0
 
 
@@ -427,7 +447,7 @@ def cmd_transition(args: argparse.Namespace) -> int:
             f"[Cross-Track Update {now_short()} {ticket['id']} state={target_state}] "
             f"Title: {ticket['title']}. Note: {args.note.strip()}. Ticket file: .local/bus/{ticket['id']}.json"
         )
-        pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] {target_state}", note_msg, args.no_push)
+        pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] {target_state}", note_msg, args.no_push, project_dir=project_dir)
         ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
         ticket["push_note"] = push_note
         save_ticket(project_dir, ticket)
@@ -435,13 +455,13 @@ def cmd_transition(args: argparse.Namespace) -> int:
         if not pushed:
             if "permissiondenied" in push_note.lower():
                 print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {ticket['id']}' from any main-workspace track to deliver.")
-            print(f"Cross-IDE 1-line relay: Check .local/bus/{ticket['id']}.json ({target_state})")
+            print(f"Cross-IDE 1-line relay: Run 'agentops show --id {ticket['id']}' ({target_state})")
     elif target_state == "APPROVED":
         note_msg = (
             f"[Cross-Track Approval {now_short()} {ticket['id']} state=APPROVED] "
             f"Title: {ticket['title']}. Note: {args.note.strip()}. Proceed per .local/bus/{ticket['id']}.json"
         )
-        pushed, push_note = try_push_agentapi(ticket.get("to_conv_id", ""), f"[{ticket['id']}] APPROVED", note_msg, args.no_push)
+        pushed, push_note = try_push_agentapi(ticket.get("to_conv_id", ""), f"[{ticket['id']}] APPROVED", note_msg, args.no_push, project_dir=project_dir)
         ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
         ticket["push_note"] = push_note
         save_ticket(project_dir, ticket)
@@ -470,7 +490,8 @@ def cmd_reply(args: argparse.Namespace) -> int:
         roster = parse_roster_ids(control_tower_path(project_dir))
         replier_label = args.sender.strip() or "dev"
         recipient_label = args.to.strip() or "coordinator"
-        replier_cid = args.from_id.strip() or roster.get(normalize_role(replier_label), "") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+        env_cid = "" if _is_under_temp_dir(project_dir) else os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+        replier_cid = args.from_id.strip() or roster.get(normalize_role(replier_label), "") or env_cid
         recipient_cid = args.to_id.strip() or roster.get(normalize_role(recipient_label), "")
         if not recipient_cid and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{20,}", recipient_label, re.I):
             recipient_cid = recipient_label
@@ -509,7 +530,7 @@ def cmd_reply(args: argparse.Namespace) -> int:
     sync_control_tower_row(project_dir, ticket)
 
     msg = build_receipt_message(ticket)
-    pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] Receipt: {target_state}", msg, args.no_push)
+    pushed, push_note = try_push_agentapi(ticket.get("from_conv_id", ""), f"[{ticket['id']}] Receipt: {target_state}", msg, args.no_push, project_dir=project_dir)
     ticket["push_status"] = "delivered" if pushed else ("skipped" if args.no_push else "pending_relay")
     ticket["push_note"] = push_note
     save_ticket(project_dir, ticket)
@@ -517,7 +538,7 @@ def cmd_reply(args: argparse.Namespace) -> int:
     if not pushed:
         if "permissiondenied" in push_note.lower():
             print(f"Cross-project isolation: run 'agentops relay --project {project_dir.as_posix()} --id {ticket['id']}' from any main-workspace track to deliver.")
-        print(f"Cross-IDE 1-line relay: Review receipt in .local/bus/{ticket['id']}.json")
+        print(f"Cross-IDE 1-line relay: Run 'agentops show --id {ticket['id']}'")
     return 0
 
 
@@ -587,7 +608,7 @@ def cmd_relay(args: argparse.Namespace) -> int:
             print(f"[dry-run] Would relay {rid} ({state}) -> {recipient} | title={title}")
             continue
 
-        pushed, push_note = try_push_agentapi(recipient, title, msg, no_push=False)
+        pushed, push_note = try_push_agentapi(recipient, title, msg, no_push=False, project_dir=project_dir)
         ts = now_iso()
         ticket["updated_at"] = ts
         ticket["push_status"] = "delivered" if pushed else "pending_relay"
@@ -603,6 +624,38 @@ def cmd_relay(args: argparse.Namespace) -> int:
         if not pushed:
             failed += 1
     return 1 if failed else 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    project_dir = Path(args.project).resolve()
+    ticket = load_ticket(project_dir, args.id)
+    if args.as_json:
+        print(json.dumps(ticket, ensure_ascii=False, indent=2))
+        return 0
+    push_st = ticket.get("push_status") or "unknown"
+    push_note = ticket.get("push_note") or ""
+    push_desc = f"{push_st} ({push_note})" if push_note else push_st
+    lines = [
+        f"Ticket: {ticket.get('id', '')} | State: {ticket.get('state', '')} | Mode: {ticket.get('mode', '')}",
+        f"Title: {ticket.get('title', '')}",
+        f"Route: {ticket.get('from', '')} -> {ticket.get('to', '')}",
+        f"Updated: {ticket.get('updated_at', '')} | Push: {push_desc}",
+        "",
+        "Body:",
+        str(ticket.get("body", "")),
+    ]
+    receipt = ticket.get("receipt")
+    if isinstance(receipt, dict):
+        lines.extend([
+            "",
+            "Receipt:",
+            f"  Status: {receipt.get('status', '')} | SHA: {receipt.get('sha') or 'none'} | Tests: {receipt.get('tests') or 'not-specified'}",
+            f"  Summary: {receipt.get('summary', '')}",
+        ])
+    history = ticket.get("history") or []
+    lines.append(f"\nHistory: {len(history)} event(s)")
+    print("\n".join(lines))
+    return 0
 
 
 def cmd_close(args: argparse.Namespace) -> int:
@@ -721,6 +774,11 @@ def main() -> int:
     p_rep.add_argument("--summary-file", default="", help="Read UTF-8 receipt summary from file path.")
     p_rep.add_argument("--no-push", action="store_true", help="Skip agentapi notification.")
 
+    p_sh = sub.add_parser("show", help="Print a ticket's full details (works even when IDE read_file ignores .local/).")
+    p_sh.add_argument("--project", default=".", help="Project root directory.")
+    p_sh.add_argument("--id", required=True, help="Ticket ID.")
+    p_sh.add_argument("--json", dest="as_json", action="store_true", help="Print raw ticket JSON.")
+
     p_cl = sub.add_parser("close", help="Mark ticket CLOSED after independent verification.")
     p_cl.add_argument("--project", default=".", help="Project root directory.")
     p_cl.add_argument("--id", required=True, help="Ticket ID.")
@@ -744,6 +802,8 @@ def main() -> int:
         return cmd_transition(args)
     if args.command == "reply":
         return cmd_reply(args)
+    if args.command == "show":
+        return cmd_show(args)
     if args.command == "close":
         return cmd_close(args)
     if args.command == "relay":

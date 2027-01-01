@@ -4,7 +4,7 @@
 
 ## 一、零停机发布与单份备份留存（通用底线）
 
-> 具体主机别名与项目脚本见对应项目 `AGENTS.md` 或条件规则 [zero-downtime-deploy.md](../../zero-downtime-deploy/SKILL.md)。
+> 具体主机别名与项目脚本见对应项目 `AGENTS.md` 或条件规则 [zero-downtime-deploy](../../zero-downtime-deploy/SKILL.md)。
 
 1. **严禁原地重启生产主服务**：禁止直接 `docker compose up -d`、`docker restart`、`systemctl restart` 制造停机窗口或 502。
 2. **标准 6 步零停机顺序**：备齐临时配置暂存与增量静态资源 -> 启动备用端口/副本并预热 `/healthz` 与核心缓存 -> 校验网关配置后原子切流并排空旧连接 -> **先备节点后主节点逐台滚动** -> 稳态健康断言全部通过后，轮替唯一「最近一次成功回滚备份」 -> 按精确白名单清理更早旧镜像、旧 `.env` 备份、临时 `.tar` 包及过宽限期的陈旧静态碎片。
@@ -12,7 +12,7 @@
 
 ## 二、付费测试与现网数据优先
 
-详见 [paid-testing-policy.md](../../paid-testing-policy/SKILL.md)：
+详见 [paid-testing-policy](../../paid-testing-policy/SKILL.md)：
 
 1. **先查现网证据与官方文档**：能用近 7 天真实成功日志、对账流水和官方规格证明的，绝不花钱重复测。
 2. **最小化按需申请**：仅在 P1 新路由缺成功证据、刚切主路由需验毛利、或协议文档存在歧义时发起付费测试；发起前写明目的、模型/渠道、请求数与预估极小费用并获授权（文本严格控小 `max_tokens` 与短提示词）。
@@ -32,12 +32,12 @@
 ## 四、最小化用户介入（做到 99% 再交棒）
 
 1. **批量前置**：先把所有不需用户介入的工作一次做完，再集中列出极少量必须用户亲点的事项。
-2. **直达路径与弹窗**：定稿交付文件自动在桌面弹出资源管理器高亮选中（见 [deliverable-folder-open.md](../../deliverable-folder-open/SKILL.md)）；手动上传文件按序放入单一平铺目录并给出可一键复制绝对路径代码块（见 [manual-upload-shortcut.md](../../manual-upload-shortcut/SKILL.md)）。
+2. **直达路径与弹窗**：定稿交付文件自动在桌面弹出资源管理器高亮选中（见 [deliverable-folder-open](../../deliverable-folder-open/SKILL.md)）；手动上传文件按序放入单一平铺目录并给出可一键复制绝对路径代码块（见 [manual-upload-shortcut](../../manual-upload-shortcut/SKILL.md)）。
 
 ## 五、工具路由、标签页与邮件卫生
 
-1. **效率优先与自动兜底**：能用脚本/CLI/API 秒级精准完成的，不绕远路点图形界面；浏览器/桌面路由见 [browser-and-desktop-routing.md](../../browser-and-desktop-routing/SKILL.md)；遇自动化检测阻断的编辑平台严禁绕过，备好终稿交用户在普通浏览器完成最后一步。
-2. **临时标签页即完即关 & 借已登录态一次清尾**：详见 [browser-tab-cleanup.md](../../browser-tab-cleanup/SKILL.md)，严禁误关用户业务标签页；当前浏览器已登录获授权后台时，权限内待办一次收干净不留尾巴。
+1. **效率优先与自动兜底**：能用脚本/CLI/API 秒级精准完成的，不绕远路点图形界面；浏览器/桌面路由见 [browser-and-desktop-routing](../../browser-and-desktop-routing/SKILL.md)；遇自动化检测阻断的编辑平台严禁绕过，备好终稿交用户在普通浏览器完成最后一步。
+2. **临时标签页即完即关 & 借已登录态一次清尾**：详见 [browser-tab-cleanup](../../browser-tab-cleanup/SKILL.md)，严禁误关用户业务标签页；当前浏览器已登录获授权后台时，权限内待办一次收干净不留尾巴。
 3. **定时巡检默认复用同一对话**：周期复盘/巡检任务加 `--reuse-conversation`，杜绝重复新开数十条同类会话污染侧栏。
 4. **邮箱三处必查与精确标已读**：每次查信必查「收件箱 + 全部分类未读 + 垃圾邮件」并汇报垃圾箱结论；已读并汇报过的邮件按会话 ID 精确标已读（严禁盲点全部已读）；垃圾箱保持原位；汇报严禁明文输出邮件内密钥、密码或一次性令牌。
 5. **凭证与演示媒体零泄露**：任何 API Key、Secret、Refresh Token、SSH 私钥与完整 `.env` 正文永不进入对话回复、日志、文档、Git 仓库、截图、录屏或演示视频；录制演示或复现视频前须先遮罩或跳过隐藏/内部敏感操作。

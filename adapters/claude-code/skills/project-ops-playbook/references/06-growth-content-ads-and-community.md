@@ -10,7 +10,7 @@ Universal rules for acquisition, technical writing, search & AI-engine visibilit
 
 ## 2. Content Quality, De-AI Polish & Uniqueness
 
-See [seo-geo-content-standards.md](../../seo-geo-content-standards/SKILL.md), [mobile-content-formatting.md](../../mobile-content-formatting/SKILL.md), and [visual-generation-craft.md](../../visual-generation-craft/SKILL.md):
+See [seo-geo-content-standards](../../seo-geo-content-standards/SKILL.md), [mobile-content-formatting](../../mobile-content-formatting/SKILL.md), and [visual-generation-craft](../../visual-generation-craft/SKILL.md):
 
 1. **Standalone usefulness test**: Removing every product link must still leave a genuinely helpful, reproducible post backed by real logs, benchmarks, or debugging insights.
 2. **Strip AI tells**: Remove formulaic openers, fake contrasts, dash spam, cookie-cutter numbered templates, cramped wide tables, and hollow conclusions.

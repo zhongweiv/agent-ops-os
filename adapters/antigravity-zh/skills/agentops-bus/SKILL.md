@@ -16,7 +16,7 @@ description: >-
 
 1. **Antigravity 常驻分线直推（默认免复制）**：`send` / `transition` / `reply` 自动调用 `agentapi send-message` 推送并唤醒目标对话（若目标线触发高危审批/外发/支付仍会按安全规则等你确认）。
 2. **单次大任务并发冲刺**：使用原生 `/swarm`（共享消息板自动唤醒）或 `run_workflow`（强 JSON 结构化返回）。
-3. **跨客户端兜底（Claude Code / Codex / Cursor / Gemini CLI）**：复用同一份 `.local/bus/REQ-XX.json`，只需发 1 句 `执行 .local/bus/REQ-XX.json`，不必粘贴整屏长文。
+3. **跨客户端兜底（Claude Code / Codex / Cursor / Gemini CLI）**：复用同一份 `.local/bus/REQ-XX.json`，只需发 1 句 `执行 agentops show --id REQ-XX`（因 `.local/` 在 `.gitignore` 中，优先用 `agentops show` 而非 `read_file`），不必粘贴整屏长文。
 
 ## 二、核心命令速查
 
@@ -32,6 +32,9 @@ agentops transition --project . --id REQ-02 --state AUDITED --note "发现调用
 agentops reply --project . --id retry-backoff-fix --from dev --to coordinator \
   --status DONE --sha abc1234 --tests "pytest 12/12" --summary-file ./receipt.md
 
+# 读取完整工单详情（即使 IDE read_file 跳过被 .gitignore 忽略的 .local/ 也可直读）
+agentops show --project . --id REQ-01
+
 # 发起方复审通过后结项
 agentops close --project . --id retry-backoff-fix --note "diff 与实测均通过"
 
@@ -42,4 +45,4 @@ agentops relay --project .
 agentops status --project . --open-only --stale-hours 24
 ```
 
-无会话 ID 的纯手动场景仍遵守 [copyable-prompts-codeblock.md](../copyable-prompts-codeblock/SKILL.md)。
+无会话 ID 的纯手动场景仍遵守 [copyable-prompts-codeblock](../copyable-prompts-codeblock/SKILL.md)。

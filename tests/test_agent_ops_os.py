@@ -150,7 +150,7 @@ class TestAgentOpsCLI(unittest.TestCase):
 
         h = run_py(SCRIPTS / "agentops.py", "--help")
         self.assertEqual(h.returncode, 0)
-        for cmd in ("init", "refactor", "spawn", "doctor", "send", "status", "evolve", "schedule", "verify", "update", "uninstall"):
+        for cmd in ("init", "refactor", "spawn", "doctor", "send", "show", "status", "evolve", "schedule", "verify", "update", "uninstall"):
             self.assertIn(cmd, h.stdout)
 
 
@@ -375,6 +375,15 @@ class TestTicketBus(unittest.TestCase):
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "transition", "--project", str(proj), "--id", "REQ-A31", "--state", "AUDITED", "--note", "checked", env=env).returncode, 0)
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "transition", "--project", str(proj), "--id", "REQ-A31", "--state", "APPROVED", "--note", "go", env=env).returncode, 0)
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "reply", "--project", str(proj), "--id", "REQ-A31", "--status", "DONE", "--sha", "abc1234", "--tests", "ok", "--summary", "done", env=env).returncode, 0)
+            p_show = run_py(SCRIPTS / "ticket_bus.py", "show", "--project", str(proj), "--id", "REQ-A31")
+            self.assertEqual(p_show.returncode, 0, p_show.stderr)
+            self.assertIn("修复重试退避", p_show.stdout)
+            self.assertIn("先核实时代码与调用方", p_show.stdout)
+            self.assertIn("Summary: done", p_show.stdout)
+            p_show_json = run_py(SCRIPTS / "ticket_bus.py", "show", "--project", str(proj), "--id", "REQ-A31", "--json")
+            self.assertEqual(p_show_json.returncode, 0, p_show_json.stderr)
+            self.assertEqual(json.loads(p_show_json.stdout)["id"], "REQ-A31")
+            self.assertNotEqual(run_py(SCRIPTS / "ticket_bus.py", "show", "--project", str(proj), "--id", "REQ-MISSING").returncode, 0)
             self.assertEqual(run_py(SCRIPTS / "ticket_bus.py", "close", "--project", str(proj), "--id", "REQ-A31", "--note", "verified").returncode, 0)
 
             # Verify --body-file and ad-hoc reply without prior send (e.g. trial-response-ended-at-fix)
@@ -518,6 +527,54 @@ class TestTicketBus(unittest.TestCase):
             self.assertEqual(repaired["push_status"], "delivered")
             seen = json.loads(ok_log.read_text(encoding="utf-8").strip())
             self.assertIn("66666666-6666-6666-6666-666666666666", seen)
+
+    def test_temp_dir_blocks_inherited_antigravity_push(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = Path(td) / "temp_bus_proj"
+            (proj / ".local").mkdir(parents=True)
+            fake_bin = Path(td) / "fake_agy.exe"
+            fake_bin.write_bytes(b"")
+            env_live = {
+                "ANTIGRAVITY_CONVERSATION_ID": "conv-live-999",
+                "ANTIGRAVITY_AGENTAPI_EXE": str(fake_bin),
+            }
+            p_empty = run_py(
+                SCRIPTS / "ticket_bus.py", "send",
+                "--project", str(proj), "--id", "REQ-01",
+                "--from", "coordinator", "--to", "dev",
+                "--title", "Temp guard no roster", "--mode", "read-only",
+                "--body", "Verify env conversation ID is not captured in temp dir",
+                env=env_live,
+            )
+            self.assertEqual(p_empty.returncode, 0, p_empty.stderr)
+            self.assertIn("no recipient conversation ID", p_empty.stdout)
+            t1 = json.loads((proj / ".local" / "bus" / "REQ-01.json").read_text(encoding="utf-8"))
+            self.assertEqual(t1["from_conv_id"], "")
+
+            ct = (
+                "# Control Tower\n\n"
+                "## 1. Roles\n\n"
+                "| Role | Link |\n"
+                "| --- | --- |\n"
+                "| [Dev] Code | [Open](conversation://22222222-2222-2222-2222-222222222222) |\n\n"
+                "## Ticket Bus Ledger (`REQ-XX`)\n\n"
+                "| ID | From | To | Mode | Status | Notes |\n"
+                "| --- | --- | --- | --- | --- | --- |\n"
+            )
+            (proj / ".local" / "control-tower.md").write_text(ct, encoding="utf-8")
+            p_roster = run_py(
+                SCRIPTS / "ticket_bus.py", "send",
+                "--project", str(proj), "--id", "REQ-02",
+                "--from", "coordinator", "--to", "dev",
+                "--title", "Temp guard with roster", "--mode", "read-only",
+                "--body", "Verify temp directory guard blocks inherited native push",
+                env=env_live,
+            )
+            self.assertEqual(p_roster.returncode, 0, p_roster.stderr)
+            self.assertIn("temp directory guard", p_roster.stdout)
+            t2 = json.loads((proj / ".local" / "bus" / "REQ-02.json").read_text(encoding="utf-8"))
+            self.assertEqual(t2["from_conv_id"], "")
+            self.assertEqual(t2["push_status"], "pending_relay")
 
 
 class TestInstallAndUninstall(unittest.TestCase):

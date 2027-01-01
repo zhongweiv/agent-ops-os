@@ -44,7 +44,7 @@ Three anti-conflict laws:
 
 ## 3. 6-Step Project Bootstrap (Greenfield & Legacy)
 
-1. **Run `agentops-init` (`bootstrap_project.py`)**: Following [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) Section 5 and [agentops-init.md](../../agentops-init/SKILL.md), run `init` on greenfield projects (establishes & pins `[Coordinator]` first, then spawns & pins `[Dev]`) or `refactor` on legacy projects (read-only audit table, non-destructive append, reversible archive, calibration cards).
+1. **Run `agentops-init` (`bootstrap_project.py`)**: Following [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) Section 5 and [agentops-init](../../agentops-init/SKILL.md), run `init` on greenfield projects (establishes & pins `[Coordinator]` first, then spawns & pins `[Dev]`) or `refactor` on legacy projects (read-only audit table, non-destructive append, reversible archive, calibration cards).
 2. Ensure `<repo>/AGENTS.md` exists (created from `templates/project-AGENTS.md` on new repos; appended safely on legacy repos).
 3. Pass `--with-design` to copy `templates/project-DESIGN.md` to `<repo>/DESIGN.md` for user-facing apps.
 4. Confirm `.gitignore` ignores `.local/` and `.local/control-tower.md` records both tracks plus `REQ-01`.

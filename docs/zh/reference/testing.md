@@ -6,13 +6,15 @@
 
 | 层级 | 验证证明范围 | 当前覆盖 |
 | --- | --- | --- |
-| **第 1 层：真实运行时实测（Live Runtime）** | 真实桌面/IDE/CLI 会话自动加载规则、发现按需技能并准确作答（Antigravity 另已完成 `ConversationService` 建线/重构与原生 `agentapi` 无损 UTF-8 直推闭环） | **Antigravity**（真实多线生产协作闭环）、**Gemini CLI（`0.74.1`）**（Windows 实测：`gemini skills list` 发现并启用 `.agents/skills/` 下全部 16 项技能，且 `--approval-mode plan` 准确读出 `GEMINI.md` 托管块核心规则）、**OpenAI Codex CLI（`0.180.0`）**（Windows 实测：`codex exec --sandbox read-only --ephemeral` 在零读取文件下直接从注入的 `AGENTS.md` 托管块复述核心规则，并自动发现 `.agents/skills/` 下全部 16 项技能） |
+| **第 1 层：真实运行时实测（Live Runtime）** | 真实桌面/IDE/CLI 会话在空白仓中自动加载全局规则、发现技能、跑通 `init`/`doctor` 与跨会话工单闭环并完成无损卸载（Antigravity 另已完成 `ConversationService` 建线/重构与原生 `agentapi` 无损 UTF-8 直推闭环） | **Antigravity**（真实多线生产协作闭环）、**OpenAI Codex CLI（`0.180.0`）**（Windows `--scope global` 空白仓 E2E：自动加载 `~/.codex/AGENTS.md` 与 `~/.codex/skills/`，完成离线 `init`/`doctor`、3 会话 1 句话接力 `OPEN -> DONE -> CLOSED` 及 `0 open` 磁盘核验、无损卸载保留原有规则与自定义技能）、**Gemini CLI（`0.74.1`）**（Windows `--scope global` 空白仓 E2E：`GEMINI_CLI_HOME` 隔离发现 `17/17` 技能、离线 `init`/`doctor` 且零 `.md` 后缀误回显、`send` 生成 `OPEN` 且 `from_conv_id=""` 实证临时目录防泄漏生效、临时 `reply` `DONE`、`close` `CLOSED` 及 `0 open` 核验、无损卸载保留原有规则与自定义技能） |
 | **第 2 层：三系统真实安装器与官方契约 CI** | 在 Ubuntu、macOS、Windows 上实跑 `sh install.sh` 与 `pwsh ./install.ps1` 完成真实 `git clone`、安装、执行生成的 `agentops` / `agentops.cmd`（`verify`、`init`、`send`、`reply`、`close`、`status`、`doctor`、`evolve --dry-run`）、幂等 `update`、无损 `uninstall` 与 `--purge`；并由 `tests/test_client_contracts.py` 校验全部 9 个客户端在 `global` / `project` 双范围、`en` / `zh` 双语言下的官方路径、YAML Frontmatter、托管块唯一性、`< 12 KB` 预算、全部相对链接可达性与内嵌脚本语法 | **全部 9 个客户端**（`ubuntu-latest`、`macos-latest`、`windows-latest`） |
 | **第 3 层：真实客户端 2 分钟冒烟协议（用户侧）** | 确认对应闭源或需登录的桌面 IDE/CLI 运行时在真实对话中已加载常驻核心并能发现按需技能 | **Claude Code**、**Cursor**、**Windsurf**、**GitHub Copilot**、**Cline**、**OpenCode** |
 
-> 认证与分层说明：
+> 认证与实测运行备注：
 > - GitHub Actions 托管机器无法运行需要登录授权的闭源桌面 IDE 或计费 CLI。第 2 层在每次推送时自动锁死跨系统安装器、官方格式契约与零断链；第 3 层提供 3 步快速实测口令，便于你在自己已安装的工具里亲自确认运行时生效。
-> - **Gemini CLI 认证提示**：Google 已下线 Gemini CLI 的个人网页 OAuth 通道（`Gemini Code Assist for individuals`），实测需通过 `GEMINI_API_KEY` 或企业付费 `GOOGLE_CLOUD_PROJECT` 认证。
+> - **Codex CLI（`0.180.0`，Windows 无头模式）**：必须封闭 stdin（`$null | codex exec ...`）防止卡死等待 EOF；执行工作区写入命令时需传 `--approve-for-me`（在 `--ignore-user-config` 下，`--sandbox workspace-write -c 'approval_policy="never"'` 会触发 `rejected: blocked by policy`）。
+> - **Gemini CLI（`0.74.1`，Windows 无头模式）**：Google 已下线个人网页 OAuth 通道（`Gemini Code Assist for individuals`），实测通过 `GEMINI_API_KEY` 认证（企业付费 `GOOGLE_CLOUD_PROJECT` 同样可用）；必须封闭 stdin（`$null | gemini ...`），隔离全局测试可设 `GEMINI_CLI_HOME`；免费层若 `auto`/`gemini-3.1-pro` 触发 `429 (limit: 0)` 可显式传 `-m gemini-3.5-flash-lite`（免费层限 `250k TPM` / `15 RPM`，`agentops show --id REQ-XX` 已由自动化单测与 CLI `--help` 覆盖，在 `read_file` 受 `.gitignore` 限制跳过 `.local/` 时优先调用该命令）。
+> - **链接展示名与临时目录防泄漏（`v1.3.7`）**：编译后技能链接展示名统一为 `[agentops-init]` / `[agentops-bus]` / `[project-ops-playbook]`（消除 `.md` 后缀误回显），`ticket_bus.py` 在系统临时目录下默认拒绝继承父进程 `ANTIGRAVITY_CONVERSATION_ID` 与原生直推。
 
 ## 本地一键复跑自动化校验
 

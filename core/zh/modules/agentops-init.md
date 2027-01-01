@@ -48,7 +48,4 @@ agentops doctor --project .
 
 **工作区隔离安全闸**：当目标目录位于系统临时目录或与当前会话工作区无关时，`bootstrap_project.py` 自动退回离线卡片模式，严防测试或脚本误改真实侧栏对话标题；可用 `--offline` 强制离线，或显式传 `--force-live` 解除。
 
-日常跨线自动传票与回执闭环见 [agentops-bus.md](./agentops-bus.md).
-```
-
 日常跨线自动传票与回执闭环见 [agentops-bus.md](./agentops-bus.md)。

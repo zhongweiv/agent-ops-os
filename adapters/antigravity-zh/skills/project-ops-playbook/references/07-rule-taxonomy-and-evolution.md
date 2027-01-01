@@ -44,7 +44,7 @@
 
 ## 三、6 步冷启动新项目 / 重构老项目
 
-1. **统一入口 `agentops-init`（`bootstrap_project.py`）**：按 [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) 第五节与 [agentops-init.md](../../agentops-init/SKILL.md)，新项目跑 `init`（先确立并置顶 `【总控】`，再由总控创建并置顶 `【开发】`）；老项目跑 `refactor`（先出只读体检对照表，确认后无损追加 + 可逆归档 + 校准老对话）。
+1. **统一入口 `agentops-init`（`bootstrap_project.py`）**：按 [01-multi-track-org-and-control-tower.md](./01-multi-track-org-and-control-tower.md) 第五节与 [agentops-init](../../agentops-init/SKILL.md)，新项目跑 `init`（先确立并置顶 `【总控】`，再由总控创建并置顶 `【开发】`）；老项目跑 `refactor`（先出只读体检对照表，确认后无损追加 + 可逆归档 + 校准老对话）。
 2. 确认 `<项目根>/AGENTS.md` 已就位（新项目从 `templates/project-AGENTS.md` 创建，老项目仅末尾无损追加治理段）。
 3. 涉及前台界面时加 `--with-design` 生成 `DESIGN.md`（锁定品牌标识、设计令牌与双主题规范）。
 4. 确认 `.gitignore` 已忽略 `.local/`，且 `.local/control-tower.md` 已写入双主线直达链接与 `REQ-01`。

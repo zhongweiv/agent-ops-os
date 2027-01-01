@@ -3,6 +3,18 @@
 All notable changes to **AgentOps OS** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.7] - 2027-01-01
+
+### Added
+- **`agentops show` for `.gitignore`-aware clients**: Added read-only `show --id <id> [--json]` to `scripts/ticket_bus.py` and `scripts/agentops.py` (plus bilingual `agentops-bus` skill docs and `docs/{,zh/}reference/cli.md`) so clients whose built-in `read_file` skips gitignored `.local/` (such as Gemini CLI) can inspect tickets cleanly.
+- **Temp-directory workspace-isolation guard in `ticket_bus.py`**: Added `_is_under_temp_dir()` so child CLI sessions running in system temp directories never inherit parent `ANTIGRAVITY_CONVERSATION_ID` or trigger live native `agentapi` pushes unless `AGENT_OPS_OS_AGENTAPI` override is explicitly set.
+
+### Fixed
+- **Broken fence & compiled skill link labels**: Removed stray triple-backtick fence and duplicate closing line in `core/zh/modules/agentops-init.md`, and normalized compiled link labels in `scripts/build_adapters.py` (`[agentops-init]`, `[agentops-bus]`, `[project-ops-playbook]`) so models stop echoing `.md` filenames.
+
+### Verified
+- **Tier 1 live blank-repo E2E (`docs/{,zh/}reference/testing.md`)**: Upgraded OpenAI Codex CLI (`0.180.0`) and Gemini CLI (`0.74.1`) to full `--scope global` blank-repo verification covering skill discovery, offline `init`/`doctor`, cross-session ticket state transitions (`OPEN -> DONE -> CLOSED`, `0 open`), temp-dir push isolation, zero `.md` suffix echoes, and lossless uninstall (`15/15` automated tests passing).
+
 ## [1.3.6] - 2027-01-01
 
 ### Added

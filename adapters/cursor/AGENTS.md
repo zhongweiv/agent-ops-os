@@ -13,8 +13,8 @@ Always-on axioms for multi-track AI coding workflows, dual-review engineering de
 - Allow only **1 active Dev track** to write the main repo and deploy production. Coordinator owns scheduling, final review, and the control tower; all other tracks stay read-only or inside their ops/admin boundaries.
 - Put major multi-phase features in an isolated `git worktree` and feature branch. Track shared status in `.local/control-tower.md` (each track edits only its own section and request rows).
 - Name tracks consistently as `[Role] Core Duty` (`[Coordinator]`, `[Dev]`, `[Debug]`, `[Ops]`, `[SEO]`, `[Dist]`, `[Ads]`, `[Mail]`, `[Infra]`, or `[Feature-Short]` for isolated branches).
-- **Mandatory auto-push ticket bus & receipts**: When `agentops` / native `agentapi` is available on the same project, handovers and return receipts MUST run through [agentops-bus.md](./.agents/skills/agentops-bus/SKILL.md) (`agentops send` / `reply` with `--body-file`, `--summary-file`, or ad-hoc `reply --from <self> --to <target>`), waking the target conversation and syncing `.local/control-tower.md` automatically. Do NOT emit manual copy-paste prompt blocks unless direct push fails, the relay is cross-IDE, or text is for external use ([copyable-prompts-codeblock.md](./.agents/skills/copyable-prompts-codeblock/SKILL.md)). No receipt means not closed.
-- **Coordinator creates all tracks (all project types)**: Bootstrap with `[Coordinator]` first; every other track is created, deduplicated, pinned (`[Coordinator]` + `[Dev]` only), and registered by `[Coordinator]`. Use [agentops-init.md](./.agents/skills/agentops-init/SKILL.md) (`minimal`/`engineering`/`full-ops` presets + `doctor`). **Clear boundary**: delete dead code cleanly after approved rewrites (Git keeps history); archive chats and back up production data reversibly. See [01-multi-track-org-and-control-tower.md](./.agents/skills/project-ops-playbook/references/01-multi-track-org-and-control-tower.md).
+- **Mandatory auto-push ticket bus & receipts**: When `agentops` / native `agentapi` is available on the same project, handovers and return receipts MUST run through [agentops-bus](./.agents/skills/agentops-bus/SKILL.md) (`agentops send` / `reply` with `--body-file`, `--summary-file`, or ad-hoc `reply --from <self> --to <target>`), waking the target conversation and syncing `.local/control-tower.md` automatically. Do NOT emit manual copy-paste prompt blocks unless direct push fails, the relay is cross-IDE, or text is for external use ([copyable-prompts-codeblock](./.agents/skills/copyable-prompts-codeblock/SKILL.md)). No receipt means not closed.
+- **Coordinator creates all tracks (all project types)**: Bootstrap with `[Coordinator]` first; every other track is created, deduplicated, pinned (`[Coordinator]` + `[Dev]` only), and registered by `[Coordinator]`. Use [agentops-init](./.agents/skills/agentops-init/SKILL.md) (`minimal`/`engineering`/`full-ops` presets + `doctor`). **Clear boundary**: delete dead code cleanly after approved rewrites (Git keeps history); archive chats and back up production data reversibly. See [01-multi-track-org-and-control-tower.md](./.agents/skills/project-ops-playbook/references/01-multi-track-org-and-control-tower.md).
 
 ## 3. 12-Gate Delivery & Dual-Review Backbone
 - **Review every handover before editing**: Regardless of task size, Dev must run `git fetch` and inspect live source, callers, and runtime config before changing code. Low-risk fixes proven clean may proceed directly; **medium/high-risk changes** (architecture, DDL, billing/payments, auth, API contracts, major UI) or **any hidden flaw/conflict/scope shift** must stop and return a revised plan following **A drafts -> B audits live truth -> A/Coordinator approves -> B builds & tests -> A/Coordinator independently reviews diff/tests/screenshots -> Release**.
@@ -24,18 +24,18 @@ Always-on axioms for multi-track AI coding workflows, dual-review engineering de
 ## 4. On-Demand Routing Table
 | Trigger | Required Guide |
 | --- | --- |
-| New project init, legacy chat/role refactor, presets, `doctor` | [agentops-init.md](./.agents/skills/agentops-init/SKILL.md) |
-| Zero-copy ticket bus, auto-push handovers, closure status | [agentops-bus.md](./.agents/skills/agentops-bus/SKILL.md) |
-| Multi-track setup, 12 gates, anti-regression, UI, growth, rule governance | [playbook/SKILL.md](./.agents/skills/project-ops-playbook/SKILL.md) |
-| Before editing code, config, DDL, scripts, or UI | [pre-change-deep-audit.md](./.agents/skills/pre-change-deep-audit/SKILL.md) |
-| Production deploys, restarts, swaps, static sync, backups | [zero-downtime-deploy.md](./.agents/skills/zero-downtime-deploy/SKILL.md) |
-| Paid model/API/media verification calls | [paid-testing-policy.md](./.agents/skills/paid-testing-policy/SKILL.md) |
-| Code, config, or deployment status reporting | [dev-delivery-status-report.md](./.agents/skills/dev-delivery-status-report/SKILL.md) |
-| SEO/GEO, external articles, community drafts, directories | [seo-geo-content-standards.md](./.agents/skills/seo-geo-content-standards/SKILL.md) |
-| Mobile-first 375px article & card formatting | [mobile-content-formatting.md](./.agents/skills/mobile-content-formatting/SKILL.md) |
-| Illustrations, mechanism diagrams, covers, carousels, banners | [visual-generation-craft.md](./.agents/skills/visual-generation-craft/SKILL.md) |
-| Browser/GUI routing, tab cleanup, proactive checks | [browser-and-desktop-routing.md](./.agents/skills/browser-and-desktop-routing/SKILL.md), [browser-tab-cleanup.md](./.agents/skills/browser-tab-cleanup/SKILL.md), [proactive-browser-check.md](./.agents/skills/proactive-browser-check/SKILL.md) |
-| Deliverable folder reveal & manual upload handoff | [deliverable-folder-open.md](./.agents/skills/deliverable-folder-open/SKILL.md), [manual-upload-shortcut.md](./.agents/skills/manual-upload-shortcut/SKILL.md) |
+| New project init, legacy chat/role refactor, presets, `doctor` | [agentops-init](./.agents/skills/agentops-init/SKILL.md) |
+| Zero-copy ticket bus, auto-push handovers, closure status | [agentops-bus](./.agents/skills/agentops-bus/SKILL.md) |
+| Multi-track setup, 12 gates, anti-regression, UI, growth, rule governance | [project-ops-playbook](./.agents/skills/project-ops-playbook/SKILL.md) |
+| Before editing code, config, DDL, scripts, or UI | [pre-change-deep-audit](./.agents/skills/pre-change-deep-audit/SKILL.md) |
+| Production deploys, restarts, swaps, static sync, backups | [zero-downtime-deploy](./.agents/skills/zero-downtime-deploy/SKILL.md) |
+| Paid model/API/media verification calls | [paid-testing-policy](./.agents/skills/paid-testing-policy/SKILL.md) |
+| Code, config, or deployment status reporting | [dev-delivery-status-report](./.agents/skills/dev-delivery-status-report/SKILL.md) |
+| SEO/GEO, external articles, community drafts, directories | [seo-geo-content-standards](./.agents/skills/seo-geo-content-standards/SKILL.md) |
+| Mobile-first 375px article & card formatting | [mobile-content-formatting](./.agents/skills/mobile-content-formatting/SKILL.md) |
+| Illustrations, mechanism diagrams, covers, carousels, banners | [visual-generation-craft](./.agents/skills/visual-generation-craft/SKILL.md) |
+| Browser/GUI routing, tab cleanup, proactive checks | [browser-and-desktop-routing](./.agents/skills/browser-and-desktop-routing/SKILL.md), [browser-tab-cleanup](./.agents/skills/browser-tab-cleanup/SKILL.md), [proactive-browser-check](./.agents/skills/proactive-browser-check/SKILL.md) |
+| Deliverable folder reveal & manual upload handoff | [deliverable-folder-open](./.agents/skills/deliverable-folder-open/SKILL.md), [manual-upload-shortcut](./.agents/skills/manual-upload-shortcut/SKILL.md) |
 
 ## 5. Self-Evolution & Anti-Duplication
 - Log user corrections, new invariants, novel root causes, or patterns repeating >=2 times in [evolution-log.md](./.agents/skills/project-ops-playbook/references/evolution-log.md). Deduplicate before writing; promote and mark `PROMOTED` once confirmed or repeated >=2 times. Store private personal habits in `~/.agent-ops-os/local-rules/personal-rules.md` and `evolution-local.md` (untouched on updates).

@@ -10,7 +10,7 @@
 
 ## 二、内容质量、去 AI 味与差异化铁律
 
-详见 [seo-geo-content-standards.md](../../seo-geo-content-standards/SKILL.md)、[mobile-content-formatting.md](../../mobile-content-formatting/SKILL.md) 与 [visual-generation-craft.md](../../visual-generation-craft/SKILL.md)：
+详见 [seo-geo-content-standards](../../seo-geo-content-standards/SKILL.md)、[mobile-content-formatting](../../mobile-content-formatting/SKILL.md) 与 [visual-generation-craft](../../visual-generation-craft/SKILL.md)：
 
 1. **独立有用门禁**：删掉全部自家产品链接后，正文仍对真实读者有独立参考与复现价值；没有一手实测数据、报错记录、代码配置或真实踩坑，不开写。
 2. **双道去 AI 味**：英文与中文稿均砍掉套路开篇、虚假对立、破折号泛滥、编号大纲清单体、宽表格堆砌、塑料连接符与空泛总结结尾。

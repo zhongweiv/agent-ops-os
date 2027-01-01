@@ -18,11 +18,11 @@ description: Apply when writing, editing, auditing, illustrating, or distributin
 ## 3. Draft-Only Safety & Tab Hygiene
 - Prepare title, tags, formatted body, and cover inside the editor and click **Save draft only**; never click `Publish` without explicit approval.
 - Never bypass anti-automation challenges; hand off staged drafts for manual publishing in a regular browser.
-- Close each temporary channel tab right after verification (see [browser-tab-cleanup.md](../browser-tab-cleanup/SKILL.md)).
+- Close each temporary channel tab right after verification (see [browser-tab-cleanup](../browser-tab-cleanup/SKILL.md)).
 
 ## 4. Visual Dimensions & Dual-Scale Review
 - Blog covers: `1000x420` or `1600x840` / `16:9`; wide newsletter headers: `2.35:1`; vertical carousels: `3:4` full-bleed.
-- Pair with [visual-generation-craft.md](../visual-generation-craft/SKILL.md) and [mobile-content-formatting.md](../mobile-content-formatting/SKILL.md), inspecting every final asset before upload.
+- Pair with [visual-generation-craft](../visual-generation-craft/SKILL.md) and [mobile-content-formatting](../mobile-content-formatting/SKILL.md), inspecting every final asset before upload.
 
 ## 5. SEO + GEO Dual Structure
 - Use unique canonical URLs, one clear H1 with semantic H2/H3s, custom meta descriptions, and structured Schema.

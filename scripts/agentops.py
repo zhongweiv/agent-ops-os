@@ -3,7 +3,7 @@
 
 Provides a single `agentops` command that works from any project directory:
   agentops init | refactor | spawn | doctor   -> bootstrap_project.py
-  agentops send | transition | reply | close | relay | status -> ticket_bus.py
+  agentops send | transition | reply | show | close | relay | status -> ticket_bus.py
   agentops evolve                             -> mine_evolution.py
   agentops schedule                           -> setup_evolution.py
   agentops verify                             -> verify_install.py
@@ -24,12 +24,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-VERSION = "1.3.6"
+VERSION = "1.3.7"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 
 BOOTSTRAP_CMDS = {"init", "refactor", "spawn", "doctor"}
-BUS_CMDS = {"send", "transition", "reply", "close", "relay", "status"}
+BUS_CMDS = {"send", "transition", "reply", "show", "close", "relay", "status"}
 
 
 def run_script(script_name: str, argv: list[str]) -> int:
@@ -121,6 +121,7 @@ Zero-Copy Ticket Bus:
   send       Create REQ-XX ticket, sync control tower, auto-push via agentapi
   transition Advance state (AUDITED / APPROVED / VERIFIED / BLOCKED)
   reply      Submit DONE/BLOCKED receipt and notify sender
+  show       Print ticket details (works when IDE read_file ignores .local/)
   close      Mark ticket CLOSED after independent verification
   relay      Re-push pending_relay tickets from a main-workspace track
   status     Show deterministic open/stale ticket status

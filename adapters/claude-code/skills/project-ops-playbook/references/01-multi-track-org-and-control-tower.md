@@ -38,12 +38,12 @@ Split out a new conversation when at least **1** condition holds continuously:
 
 ## 4. Zero-Copy Ticket Bus & 3-Tier Handover Protocol
 
-Prefer the persisted state-machine bus [agentops-bus.md](../../agentops-bus/SKILL.md) (`scripts/ticket_bus.py` writing `.local/bus/REQ-XX.json`):
+Prefer the persisted state-machine bus [agentops-bus](../../agentops-bus/SKILL.md) (`scripts/ticket_bus.py` writing `.local/bus/REQ-XX.json`):
 
 1. **Tier 1 - Antigravity direct push (default zero-copy)**: `ticket_bus.py send / transition / reply` persists `REQ-XX.json`, syncs `.local/control-tower.md`, and invokes `agentapi send-message` to wake the target track directly (user approvals still fire on risky actions).
 2. **Tier 2 - One-shot parallel sprints**: Use native `/swarm` (shared `@mention` board) or `run_workflow` (typed schema returns) when persistent tracks are unnecessary.
 3. **Tier 3 - Cross-IDE 1-line relay**: On Claude Code, Codex, Cursor, or Gemini CLI, paste only the 1-line pointer (`Read .local/bus/REQ-XX.json, audit live state first, then run ticket_bus.py reply --id REQ-XX`).
-4. **Deterministic closure**: Run `ticket_bus.py status --open-only --stale-hours 24` anytime instead of scanning chat history. For manual prompts without a bus, follow [copyable-prompts-codeblock.md](../../copyable-prompts-codeblock/SKILL.md) (direct link + timing + ID + ticket header + return receipt).
+4. **Deterministic closure**: Run `ticket_bus.py status --open-only --stale-hours 24` anytime instead of scanning chat history. For manual prompts without a bus, follow [copyable-prompts-codeblock](../../copyable-prompts-codeblock/SKILL.md) (direct link + timing + ID + ticket header + return receipt).
 
 ## 5. Creating, Initializing & Archiving Project Conversations (6-Step SOP)
 

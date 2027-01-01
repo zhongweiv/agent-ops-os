@@ -4,7 +4,7 @@ Universal standards for deployments, cloud ops, paid test governance, browser/GU
 
 ## 1. Zero-Downtime Releases & Single Latest-Good Backup
 
-> Keep host aliases and repo-specific scripts in Layer D `AGENTS.md` and [zero-downtime-deploy.md](../../zero-downtime-deploy/SKILL.md).
+> Keep host aliases and repo-specific scripts in Layer D `AGENTS.md` and [zero-downtime-deploy](../../zero-downtime-deploy/SKILL.md).
 
 1. **Never restart primary live services in place**: Ban raw `docker compose up -d`, `docker restart`, or `systemctl restart` on traffic-serving nodes.
 2. **Standard 6-step swap**: Stage config & additive static assets -> start & warm standby port/replica (`/healthz` + key caches) -> validate proxy config & swap atomically while draining old connections -> **roll standby before primary** -> rotate single latest-good backup only after steady health passes -> prune older release artifacts using strict allowlists.
@@ -12,7 +12,7 @@ Universal standards for deployments, cloud ops, paid test governance, browser/GU
 
 ## 2. Paid Testing & Live Evidence First
 
-See [paid-testing-policy.md](../../paid-testing-policy/SKILL.md):
+See [paid-testing-policy](../../paid-testing-policy/SKILL.md):
 
 1. **Use live logs and official docs first**: Never pay to re-verify routes proven healthy by recent real settled traffic or official bills.
 2. **Minimal probes only when needed**: Probe only when a new primary route lacks recent proof, after switching primary routes to verify margin, or when docs remain ambiguous. State purpose, request count, and tiny estimated cost before asking approval (keep `max_tokens` tiny).
@@ -32,12 +32,12 @@ See [paid-testing-policy.md](../../paid-testing-policy/SKILL.md):
 ## 4. Minimal User Effort (Deliver to 99%)
 
 1. **Batch autonomous prep first**: Finish every non-blocked step before surfacing the minimum required user clicks.
-2. **Direct access helpers**: Reveal final deliverables in the file manager ([deliverable-folder-open.md](../../deliverable-folder-open/SKILL.md)); stage manual uploads in one flat numbered folder with a copyable absolute-path code block ([manual-upload-shortcut.md](../../manual-upload-shortcut/SKILL.md)).
+2. **Direct access helpers**: Reveal final deliverables in the file manager ([deliverable-folder-open](../../deliverable-folder-open/SKILL.md)); stage manual uploads in one flat numbered folder with a copyable absolute-path code block ([manual-upload-shortcut](../../manual-upload-shortcut/SKILL.md)).
 
 ## 5. Tool Routing, Tab Cleanup & Email Hygiene
 
-1. **CLI/API first with automatic fallback**: Prefer scripts/CLIs over clicking UIs. Route browser/desktop tools via [browser-and-desktop-routing.md](../../browser-and-desktop-routing/SKILL.md); never bypass anti-automation guards — hand off staged drafts for manual publish in a normal browser.
-2. **Close temporary tabs immediately**: Follow [browser-tab-cleanup.md](../../browser-tab-cleanup/SKILL.md); never close the user's pre-existing business tabs. When an authorized dashboard session is already open and signed in, finish every in-scope task cleanly in that pass instead of deferring leftovers.
+1. **CLI/API first with automatic fallback**: Prefer scripts/CLIs over clicking UIs. Route browser/desktop tools via [browser-and-desktop-routing](../../browser-and-desktop-routing/SKILL.md); never bypass anti-automation guards — hand off staged drafts for manual publish in a normal browser.
+2. **Close temporary tabs immediately**: Follow [browser-tab-cleanup](../../browser-tab-cleanup/SKILL.md); never close the user's pre-existing business tabs. When an authorized dashboard session is already open and signed in, finish every in-scope task cleanly in that pass instead of deferring leftovers.
 3. **Reuse one conversation for recurring patrols**: Scheduled patrols/reviews use `--reuse-conversation` so sidebars stay clean instead of spawning dozens of duplicate threads.
 4. **Email 3-place check & exact mark-read**: Always inspect inbox, all unread labels, and spam (leaving spam untouched). Mark read strictly by reviewed thread ID — never bulk-mark-all. Never echo keys, passwords, or one-time tokens from emails.
 5. **Zero credential or capture leaks**: API keys, secrets, refresh tokens, SSH keys, and full `.env` files never enter chat, logs, docs, Git, screenshots, screen recordings, or demo videos; mask or omit hidden/internal sensitive steps before recording.

@@ -18,11 +18,11 @@ description: Apply when writing, editing, auditing, illustrating, or distributin
 ## 3. 只存草稿不擅发 & 标签页卫生
 - 外部编辑器做好排版、标签与封面图后**只保存草稿（Save draft）**，未经明确指令严禁点击公开发布。
 - 遇平台反自动化机制阻断时严禁绕过，备好终稿交用户在普通浏览器完成最后一步。
-- 每完成一个渠道核验立即关闭本次新建临时标签页（联动 [browser-tab-cleanup.md](../browser-tab-cleanup/SKILL.md)）。
+- 每完成一个渠道核验立即关闭本次新建临时标签页（联动 [browser-tab-cleanup](../browser-tab-cleanup/SKILL.md)）。
 
 ## 4. 视觉配图与平台比例对齐
 - 博客长封面：`1000x420` 或 `1600x840` / `16:9`；宽幅资讯头图：`2.35:1`；竖卡：`3:4` 满画幅。
-- 联动 [visual-generation-craft.md](../visual-generation-craft/SKILL.md) 与 [mobile-content-formatting.md](../mobile-content-formatting/SKILL.md)，上传前高清逐张验收。
+- 联动 [visual-generation-craft](../visual-generation-craft/SKILL.md) 与 [mobile-content-formatting](../mobile-content-formatting/SKILL.md)，上传前高清逐张验收。
 
 ## 5. SEO 与 GEO 双轨结构
 - 唯一规范链接（`canonical`）、清晰单 H1 与语义层级、自定义摘要与结构化 Schema。

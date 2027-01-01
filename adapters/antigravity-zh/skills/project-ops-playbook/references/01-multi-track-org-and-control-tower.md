@@ -38,12 +38,12 @@
 
 ## 四、零复制工单总线与三档跨线交接协议
 
-优先使用持久化状态机总线 [agentops-bus.md](../../agentops-bus/SKILL.md)（`scripts/ticket_bus.py` 维护 `.local/bus/REQ-XX.json`）：
+优先使用持久化状态机总线 [agentops-bus](../../agentops-bus/SKILL.md)（`scripts/ticket_bus.py` 维护 `.local/bus/REQ-XX.json`）：
 
 1. **档位 A · Antigravity 常驻分线直推（默认免复制）**：`ticket_bus.py send / transition / reply` 自动写入 `REQ-XX.json`、同步 `.local/control-tower.md`，并调用 `agentapi send-message` 直接唤醒对方（涉高危审批/外发/支付仍会按安全规则等你确认）。
 2. **档位 B · 单次大任务并发冲刺**：无需常驻分线时直接使用原生 `/swarm`（共享消息板自动唤醒）或 `run_workflow`（强类型返回）。
 3. **档位 C · 跨客户端 1 句话接力**：在 Claude Code / Codex / Cursor / Gemini CLI 之间只需发 1 句 `执行 .local/bus/REQ-XX.json`，告别粘贴整屏提示词。
-4. **100% 确定性查闭环**：随时执行 `ticket_bus.py status --open-only --stale-hours 24` 查清未结与超期单，绝不靠翻聊天猜。无总线的纯手动场景仍遵守 [copyable-prompts-codeblock.md](../../copyable-prompts-codeblock/SKILL.md)。
+4. **100% 确定性查闭环**：随时执行 `ticket_bus.py status --open-only --stale-hours 24` 查清未结与超期单，绝不靠翻聊天猜。无总线的纯手动场景仍遵守 [copyable-prompts-codeblock](../../copyable-prompts-codeblock/SKILL.md)。
 
 ## 五、每个项目如何创建、初始化与归档协作对话（标准 6 步 SOP）
 
